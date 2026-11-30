@@ -73,3 +73,8 @@ export function sideFrame([w, h, d]: [number, number, number]): Band[] {
     { position: [x, 0, -z], size: alongHeight },
   ];
 }
+
+/** Text on a plain cover: the series (or title) big, the volume under it. */
+export function sideLabel(book: Book): { title: string; volume?: string } {
+  return { title: book.series ?? book.title, ...(book.volume !== undefined ? { volume: `Vol. ${book.volume}` } : {}) };
+}

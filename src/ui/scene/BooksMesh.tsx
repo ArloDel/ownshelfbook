@@ -9,7 +9,7 @@ import { booksInSlot } from '../../domain/placement';
 import { canDoubleStack, columnCount, riserOf, slotRect } from '../../domain/shelves';
 import type { Book, Layer, Shelf } from '../../domain/types';
 import { bandColor, heightFactor, leanBook, spineBands, type Band } from './bookLook';
-import { sideFrame, splitByCover, splitSides, spineLabelText, volumeFontSize } from './covers3d';
+import { sideFrame, sideLabel, splitByCover, splitSides, spineLabelText, volumeFontSize } from './covers3d';
 import { backBookDepth, backBookZ, backSpace, riserBox } from './layers';
 import { layoutBooksInSlot, type SlotBox } from './layout';
 
@@ -245,6 +245,7 @@ export function BooksMesh({
         <CoveredSpines key={`side-${key}`} items={items} image={fronts[key]} face="side" />
       ))}
       <SpineLabels placed={placed} shelves={shelves} covers={covers} />
+      <SideLabels items={sides.plain} shelves={shelves} />
       {risers.map((r, i) => (
         <group key={`riser-${r.shelf.id}-${i}`} position={[r.shelf.position.x, r.shelf.elevationCm, r.shelf.position.z]} rotation-y={(r.shelf.rotationY * Math.PI) / 180}>
           <mesh position={r.position} castShadow receiveShadow raycast={() => null}>
@@ -382,6 +383,52 @@ function SpineLabels({ placed, shelves, covers }: { placed: PlacedBook[]; shelve
               >
                 {text}
               </Text>
+            </group>
+          );
+        })}
+    </>
+  );
+}
+
+/** Title and volume printed on plain open covers, only on shelves close to the camera. */
+function SideLabels({ items, shelves }: { items: PlacedBook[]; shelves: Shelf[] }) {
+  const near = useNearShelves(shelves);
+  return (
+    <>
+      {items
+        .filter((p) => near.has(p.shelf.id))
+        .map((p) => {
+          const [w, h, d] = p.size;
+          const { title, volume } = sideLabel(p.book);
+          const color = readableOn(p.book.color);
+          const room = d - 2.4;
+          return (
+            <group
+              key={p.book.id}
+              position={[p.shelf.position.x, p.shelf.elevationCm, p.shelf.position.z]}
+              rotation-y={(p.shelf.rotationY * Math.PI) / 180}
+            >
+              <group position={p.local} rotation-z={p.tilt}>
+                {/* A quarter turn faces the text right, reading from the spine edge backwards. */}
+                <group position={[w / 2 + 0.06, 0, 0]} rotation-y={Math.PI / 2}>
+                  <Text
+                    position={[0, h * 0.25, 0]}
+                    fontSize={Math.min(1.6, room * 0.16)}
+                    maxWidth={room}
+                    textAlign="center"
+                    color={color}
+                    anchorX="center"
+                    anchorY="middle"
+                  >
+                    {title}
+                  </Text>
+                  {volume && (
+                    <Text position={[0, -h * 0.3, 0]} fontSize={Math.min(1.1, room * 0.11)} color={color} anchorX="center" anchorY="middle">
+                      {volume}
+                    </Text>
+                  )}
+                </group>
+              </group>
             </group>
           );
         })}
