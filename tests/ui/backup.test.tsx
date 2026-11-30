@@ -27,3 +27,22 @@ test('importing a valid file replaces data', async () => {
   await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Ganti semua' }));
   await waitFor(() => expect(useDataStore.getState().books).toHaveLength(3));
 });
+
+test('Ekspor CSV hands over the collection as a dated CSV file', async () => {
+  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 2 });
+  const blobs: Blob[] = [];
+  URL.createObjectURL = vi.fn((b: Blob) => (blobs.push(b), 'blob:x'));
+  URL.revokeObjectURL = vi.fn();
+  const names: string[] = [];
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    names.push(this.download);
+  });
+  const user = userEvent.setup();
+  render(<BackupButtons />);
+  await user.click(screen.getByRole('button', { name: 'Ekspor CSV' }));
+  expect(names[0]).toMatch(/^ownshelfbook-koleksi-\d{4}-\d{2}-\d{2}\.csv$/);
+  expect(blobs[0].type).toBe('text/csv;charset=utf-8');
+  const text = await blobs[0].text();
+  expect(text.split('\r\n')).toHaveLength(3);
+  click.mockRestore();
+});
