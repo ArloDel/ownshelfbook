@@ -12,6 +12,7 @@ vi.mock('../../src/ui/collection/spineImage', () => ({
     return { naturalWidth: 1000, naturalHeight: 1500 };
   }),
   renderSpine: vi.fn(() => 'data:image/webp;base64,SPINE'),
+  renderFront: vi.fn(() => 'data:image/webp;base64,FRONT'),
 }));
 
 beforeEach(async () => {
@@ -77,4 +78,18 @@ test('Ctrl+V works anywhere in the dialog, not only on the drop area', async () 
   const { dialog } = await openDialog();
   fireEvent.paste(dialog, { clipboardData: { files: [png()] } });
   expect(await within(dialog).findByAltText('Pratinjau punggung')).toBeInTheDocument();
+});
+
+test('the same picture also becomes the front cover, previewed and saved with the spine', async () => {
+  const { user, dialog } = await openDialog();
+  await user.upload(within(dialog).getByLabelText('Pilih file'), png());
+  expect(await within(dialog).findByAltText('Pratinjau sampul')).toHaveAttribute('src', 'data:image/webp;base64,FRONT');
+  await user.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+  await waitFor(() => expect(useDataStore.getState().fronts.Naruto).toBe('data:image/webp;base64,FRONT'));
+});
+
+test('a saved front cover shows when the dialog opens again', async () => {
+  await useDataStore.getState().setCover('Naruto', 'data:image/webp;base64,OLD', 'data:image/webp;base64,OLDFRONT');
+  const { dialog } = await openDialog();
+  expect(within(dialog).getByAltText('Pratinjau sampul')).toHaveAttribute('src', 'data:image/webp;base64,OLDFRONT');
 });

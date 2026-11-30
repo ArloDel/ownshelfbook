@@ -1,5 +1,5 @@
 import { createSeriesBooks } from '../../src/domain/books';
-import { seriesKey, seriesSpineRatio, spineCrop } from '../../src/domain/covers';
+import { frontSize, seriesKey, seriesSpineRatio, spineCrop } from '../../src/domain/covers';
 
 test('a book is keyed by its series, or by its title when it has none', () => {
   expect(seriesKey({ series: 'Naruto', title: 'Naruto' })).toBe('Naruto');
@@ -26,4 +26,18 @@ test('a narrow picture is used whole, and the strip is never thinner than 16 px'
 
 test('a very thick book never makes the strip wider than half its height', () => {
   expect(spineCrop(1000, 1500, 2, 0.5).outW).toBe(256);
+});
+
+describe('front cover size', () => {
+  test('a tall picture is shrunk to 512 px tall, keeping its shape', () => {
+    expect(frontSize(1000, 1500)).toEqual({ outW: 341, outH: 512 });
+  });
+
+  test('a wide picture is shrunk to 512 px wide', () => {
+    expect(frontSize(2000, 1000)).toEqual({ outW: 512, outH: 256 });
+  });
+
+  test('a small picture is never blown up', () => {
+    expect(frontSize(200, 300)).toEqual({ outW: 200, outH: 300 });
+  });
 });
