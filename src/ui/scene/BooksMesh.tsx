@@ -147,7 +147,7 @@ export function BooksMesh({
   shelves: Shelf[];
   highlightId?: string | null;
   covers?: Record<string, string>;
-  /** Front covers by series key, shown on open book sides. */
+  /** Front covers by book id, shown on open book sides. */
   fronts?: Record<string, string>;
   /** While exploring: books can be pointed at and clicked to show their card. */
   pickable?: boolean;
@@ -241,8 +241,8 @@ export function BooksMesh({
       {[...covered].map(([key, items]) => (
         <CoveredSpines key={key} items={items} image={covers[key]} highlightId={highlightId} />
       ))}
-      {[...sides.covered].map(([key, items]) => (
-        <CoveredSpines key={`side-${key}`} items={items} image={fronts[key]} face="side" />
+      {[...sides.covered].map(([bookId, p]) => (
+        <CoveredSpines key={`side-${bookId}`} items={[p]} image={fronts[bookId]} face="side" />
       ))}
       <SpineLabels placed={placed} shelves={shelves} covers={covers} />
       <SideLabels items={sides.plain} shelves={shelves} />

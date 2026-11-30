@@ -35,22 +35,17 @@ export function volumeFontSize(width: number, text: string): number {
 }
 
 /**
- * Split the books whose side is in view: per series key the ones with a front cover picture,
- * and the rest, which get a plain cover. A highlighted book is plain so its highlight shows.
+ * Split the books whose side is in view: by book id the ones with their own front cover
+ * (`fronts` is keyed by book id), and the rest, which get a plain cover.
+ * A highlighted book is plain so its highlight shows.
  */
 export function splitSides(placed: PlacedBook[], fronts: Record<string, string>, highlightId?: string | null) {
   const plain: PlacedBook[] = [];
-  const covered = new Map<string, PlacedBook[]>();
+  const covered = new Map<string, PlacedBook>();
   for (const p of placed) {
     if (!p.sideOpen) continue;
-    const key = seriesKey(p.book);
-    if (!fronts[key] || p.book.id === highlightId) {
-      plain.push(p);
-      continue;
-    }
-    const list = covered.get(key);
-    if (list) list.push(p);
-    else covered.set(key, [p]);
+    if (fronts[p.book.id] && p.book.id !== highlightId) covered.set(p.book.id, p);
+    else plain.push(p);
   }
   return { plain, covered };
 }
