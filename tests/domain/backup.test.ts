@@ -169,6 +169,14 @@ describe('front covers in backups', () => {
     huge.covers[0].front = 'data:image/webp;base64,' + 'A'.repeat(300_001);
     expect(() => parseBackup(JSON.stringify(huge))).toThrow('gambar ke-1');
   });
+
+  test('a series may have only a front cover, but not neither picture', () => {
+    const frontOnly = { ...data, covers: [{ key: 'Naruto', front: 'data:image/webp;base64,BBB' }] };
+    expect(parseBackup(toBackup(frontOnly))).toEqual(frontOnly);
+    const neither = JSON.parse(toBackup(frontOnly));
+    delete neither.covers[0].front;
+    expect(() => parseBackup(JSON.stringify(neither))).toThrow('gambar ke-1');
+  });
 });
 
 describe('ISBN in backups', () => {
