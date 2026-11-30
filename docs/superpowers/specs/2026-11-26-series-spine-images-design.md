@@ -68,3 +68,9 @@ Di rak 3D, punggung buku sekarang hanya warna seri dan judul kecil yang muncul s
 - Di 3D, buku terakhir tiap lapisan yang sisi kanannya terlihat (miring, atau ada ruang ≥ 1 cm) menampilkan sampul itu. Seri tanpa sampul mendapat bingkai tipis, dan saat dekat juga nama seri + volumenya.
 - Gambar punggung yang dibuat sebelum tambahan ini belum punya sampul. Pilih ulang gambarnya di dialog supaya sampulnya ikut tersimpan.
 - Rincian tugas: `docs/superpowers/plans/2026-11-30-front-cover.md`.
+
+## Perubahan 2026-11-30: sampul depan dipisah
+- Punggung dan sampul depan kini dua gambar terpisah. Dialog "Gambar seri" punya bagian **Punggung** (strip yang dipotong, Ctrl+V masuk ke sini) dan **Sampul depan** (file sendiri), masing-masing bisa dihapus sendiri.
+- Seri boleh punya salah satunya saja: `Cover.image` dan `Cover.front` sama-sama opsional, tetapi minimal satu harus ada (cadangan yang tanpa keduanya ditolak).
+- Sampul dari pencarian ISBN hanya mengisi sampul depan; punggung tidak disentuh.
+- Ini menggantikan butir pertama di "Tambahan 2026-11-30" di atas.
