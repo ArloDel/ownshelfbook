@@ -758,6 +758,20 @@
     padding: var(--space-1) var(--space-2);
     font-size: var(--text-xs);
   }
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .suggestions > small {
+    flex-basis: 100%;
+  }
+  .suggestions .tag {
+    margin-left: var(--space-1);
+    font-size: var(--text-xs);
+    color: var(--muted-foreground);
+  }
   .slot-panel {
     display: flex;
     flex-direction: column;
