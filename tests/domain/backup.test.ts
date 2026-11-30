@@ -153,29 +153,30 @@ describe('last published volumes in backups', () => {
 });
 
 describe('front covers in backups', () => {
-  const withFront = { ...data, covers: [{ key: 'Naruto', image: 'data:image/webp;base64,AAA', front: 'data:image/webp;base64,BBB' }] };
+  const id = data.books[0].id;
+  const withFront = { ...data, fronts: [{ bookId: id, image: 'data:image/webp;base64,BBB' }] };
 
-  test('a front cover makes the round trip; an image without one has none', () => {
+  test('each book front cover makes the round trip', () => {
     expect(parseBackup(toBackup(withFront))).toEqual(withFront);
-    const plain = { ...data, covers: [{ key: 'Naruto', image: 'data:image/webp;base64,AAA' }] };
-    expect(parseBackup(toBackup(plain)).covers![0]).not.toHaveProperty('front');
+    expect(parseBackup(toBackup(data)).fronts).toBeUndefined();
   });
 
   test('a front cover that is not an inline picture, or is too big, is rejected', () => {
     const notInline = JSON.parse(toBackup(withFront));
-    notInline.covers[0].front = 'http://x';
-    expect(() => parseBackup(JSON.stringify(notInline))).toThrow('gambar ke-1');
+    notInline.fronts[0].image = 'http://x';
+    expect(() => parseBackup(JSON.stringify(notInline))).toThrow('sampul ke-1');
     const huge = JSON.parse(toBackup(withFront));
-    huge.covers[0].front = 'data:image/webp;base64,' + 'A'.repeat(300_001);
-    expect(() => parseBackup(JSON.stringify(huge))).toThrow('gambar ke-1');
+    huge.fronts[0].image = 'data:image/webp;base64,' + 'A'.repeat(300_001);
+    expect(() => parseBackup(JSON.stringify(huge))).toThrow('sampul ke-1');
   });
 
-  test('a series may have only a front cover, but not neither picture', () => {
-    const frontOnly = { ...data, covers: [{ key: 'Naruto', front: 'data:image/webp;base64,BBB' }] };
-    expect(parseBackup(toBackup(frontOnly))).toEqual(frontOnly);
-    const neither = JSON.parse(toBackup(frontOnly));
-    delete neither.covers[0].front;
-    expect(() => parseBackup(JSON.stringify(neither))).toThrow('gambar ke-1');
+  test('an older file with a front cover per series still loads; that front cover is dropped', () => {
+    const old = JSON.parse(toBackup(data));
+    old.covers = [
+      { key: 'Naruto', image: 'data:image/webp;base64,AAA', front: 'data:image/webp;base64,BBB' },
+      { key: 'Bleach', front: 'data:image/webp;base64,CCC' },
+    ];
+    expect(parseBackup(JSON.stringify(old)).covers).toEqual([{ key: 'Naruto', image: 'data:image/webp;base64,AAA' }]);
   });
 });
 

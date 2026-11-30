@@ -301,52 +301,50 @@ describe('last published volumes', () => {
   });
 });
 
-describe('front covers', () => {
-  const spine = 'data:image/webp;base64,AAA';
+describe('front covers per book', () => {
   const front = 'data:image/webp;base64,BBB';
 
-  test('the front cover is set apart from the spine; it loads, exports and imports', async () => {
+  async function twoVolumes() {
     const s = createDataStore();
     await s.getState().hydrate();
-    await s.getState().setCover('Naruto', spine);
-    await s.getState().setFront('Naruto', front);
+    const [v1, v2] = await s.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 2 });
+    return { s, v1, v2 };
+  }
+
+  test('each volume has its own front cover; it loads, exports and imports', async () => {
+    const { s, v1, v2 } = await twoVolumes();
+    await s.getState().setFront(v1.id, front);
+    await s.getState().setFront(v2.id, 'data:image/webp;base64,CCC');
     const fresh = createDataStore();
     await fresh.getState().hydrate();
-    expect(fresh.getState().covers).toEqual({ Naruto: spine });
-    expect(fresh.getState().fronts).toEqual({ Naruto: front });
+    expect(fresh.getState().fronts).toEqual({ [v1.id]: front, [v2.id]: 'data:image/webp;base64,CCC' });
     const text = fresh.getState().exportData();
-    await fresh.getState().setFront('Naruto', null);
+    await fresh.getState().setFront(v1.id, null);
+    expect(fresh.getState().fronts).toEqual({ [v2.id]: 'data:image/webp;base64,CCC' });
     await fresh.getState().importData(text);
-    expect(fresh.getState().fronts).toEqual({ Naruto: front });
+    expect(fresh.getState().fronts[v1.id]).toBe(front);
   });
 
-  test('a series can have only a front cover', async () => {
-    const s = createDataStore();
-    await s.getState().hydrate();
-    await s.getState().setFront('Naruto', front);
-    expect(s.getState().covers).toEqual({});
-    expect((await loadAll()).covers).toEqual([{ key: 'Naruto', front }]);
-  });
-
-  test('changing or removing one picture leaves the other alone', async () => {
-    const s = createDataStore();
-    await s.getState().hydrate();
-    await s.getState().setCover('Naruto', spine);
-    await s.getState().setFront('Naruto', front);
-    await s.getState().setCover('Naruto', 'data:image/webp;base64,NEW');
-    expect(s.getState().fronts).toEqual({ Naruto: front });
+  test('the series spine image and the volume front covers do not touch each other', async () => {
+    const { s, v1 } = await twoVolumes();
+    await s.getState().setFront(v1.id, front);
+    await s.getState().setCover('Naruto', 'data:image/webp;base64,AAA');
     await s.getState().removeCover('Naruto');
-    expect(s.getState().fronts).toEqual({ Naruto: front });
-    expect((await loadAll()).covers).toEqual([{ key: 'Naruto', front }]);
-    await s.getState().setFront('Naruto', null);
-    expect((await loadAll()).covers).toEqual([]);
+    expect(s.getState().fronts).toEqual({ [v1.id]: front });
+  });
+
+  test('deleting a book deletes its front cover', async () => {
+    const { s, v1 } = await twoVolumes();
+    await s.getState().setFront(v1.id, front);
+    await s.getState().deleteBooks([v1.id]);
+    expect(s.getState().fronts).toEqual({});
+    expect((await loadAll()).fronts).toEqual([]);
   });
 
   test('a front cover too big for a backup is refused', async () => {
-    const s = createDataStore();
-    await s.getState().hydrate();
+    const { s, v1 } = await twoVolumes();
     const huge = 'data:image/png;base64,' + 'A'.repeat(300_001);
-    await expect(s.getState().setFront('Naruto', huge)).rejects.toThrow('Gambar terlalu besar');
+    await expect(s.getState().setFront(v1.id, huge)).rejects.toThrow('Gambar terlalu besar');
     expect(s.getState().fronts).toEqual({});
   });
 });
