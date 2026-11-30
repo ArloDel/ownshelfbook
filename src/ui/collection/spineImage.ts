@@ -48,3 +48,11 @@ function draw(img: HTMLImageElement, sx: number, sy: number, sw: number, sh: num
   // Browsers that cannot encode WebP get JPEG, which stays small; PNG of a photo can be too big for a backup.
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.85);
 }
+
+/** Download a found cover and make both pictures from it: the spine strip (crop centred) and the front cover. */
+export async function coverFromUrl(url: string, ratio: number): Promise<{ spine: string; front: string }> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(NOT_AN_IMAGE);
+  const img = await loadImage(await res.blob());
+  return { spine: renderSpine(img, ratio, 0.5), front: renderFront(img) };
+}
