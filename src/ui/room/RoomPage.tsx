@@ -8,6 +8,7 @@ import { useUiStore, type Mode } from '../../store/uiStore';
 import { Scene } from '../scene/Scene';
 import { AddShelfMenu } from './AddShelfMenu';
 import { ExploreCard } from './ExploreCard';
+import { PhotoButton } from './PhotoButton';
 import { RoomSettings } from './RoomSettings';
 import { ShelfPanel } from './ShelfPanel';
 import { SlotPanel } from './SlotPanel';
@@ -132,6 +133,7 @@ export function RoomPage() {
             <Footprints data-icon="inline-start" aria-hidden />
             Jelajahi
           </Button>
+          <PhotoButton />
           <AddShelfMenu />
           <RoomSettings />
         </div>
