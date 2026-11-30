@@ -2,12 +2,12 @@ import { checkBookSize, checkIsbn } from '../../domain/books';
 import { normalizeIsbn } from '../../domain/isbn';
 import { lookupIsbn } from '../../lookup/isbnLookup';
 import { Checkbox } from '@/components/ui/checkbox';
-import { frontFromUrl } from './spineImage';
+import { frontFromUrl, loadImage, NOT_AN_IMAGE, renderFront } from './spineImage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { Book, BookType } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
 import { SizeField, ThicknessField, useHeight, useThickness } from './ThicknessField';
@@ -28,6 +28,11 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
   const [found, setFound] = useState<string | null>(null);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [useCover, setUseCover] = useState(false);
+  const savedFront = useDataStore((s) => (book ? s.fronts[book.id] : undefined));
+  /** undefined: leave the saved front cover as it is; null: remove it; a string: the new one. */
+  const [front, setFront] = useState<string | null | undefined>(undefined);
+  const frontRef = useRef<HTMLInputElement>(null);
+  const shownFront = front === undefined ? savedFront : front;
   const thickness = useThickness(type, book?.thicknessCm);
   const height = useHeight(type, book?.heightCm);
   const [error, setError] = useState<string | null>(null);
@@ -59,9 +64,8 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
       setFound(`Ditemukan di ${hit.source}.`);
       if (hit.coverUrl) {
         setCoverUrl(hit.coverUrl);
-        // Offer it ticked only when the series has no front cover yet: never replace one silently.
-        const key = series.trim() || hit.series || title.trim() || hit.title;
-        setUseCover(!useDataStore.getState().fronts[key]);
+        // Offer it ticked only when this book shows no front cover yet: never replace one silently.
+        setUseCover(!shownFront);
       }
     } catch (err) {
       setError((err as Error).message);
@@ -79,9 +83,11 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
     }
     setSaving(true);
     try {
+      let id: string;
       if (!editing) {
-        await addBook({ title, series, volume: vol, type, author, notes, isbn, thicknessCm: thickness.cm(), heightCm: height.cm() });
+        id = (await addBook({ title, series, volume: vol, type, author, notes, isbn, thicknessCm: thickness.cm(), heightCm: height.cm() })).id;
       } else {
+        id = book.id;
         if (!title.trim()) throw new Error('Judul wajib diisi');
         // Same ranges and rounding as a new book.
         const t = Math.round(thickness.cm() * 10) / 10;
@@ -100,7 +106,9 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
           heightCm: h,
         });
       }
-      if (coverUrl && useCover) await saveFoundCover(coverUrl, series.trim() || title.trim());
+      // A picked picture wins over the one found by ISBN.
+      if (front !== undefined) await useDataStore.getState().setFront(id, front);
+      else if (coverUrl && useCover) await saveFoundCover(coverUrl, id);
       onDone();
     } catch (err) {
       setError((err as Error).message);
@@ -110,11 +118,21 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
   }
 
   /** The book is saved by now; a cover that will not load (offline, blocked) is skipped, not an error. */
-  async function saveFoundCover(url: string, key: string) {
+  async function saveFoundCover(url: string, bookId: string) {
     try {
-      await useDataStore.getState().setFront(key, await frontFromUrl(url));
+      await useDataStore.getState().setFront(bookId, await frontFromUrl(url));
     } catch (err) {
       console.error(err);
+    }
+  }
+
+  async function pickFront(file: Blob | undefined) {
+    if (!file) return;
+    setError(null);
+    try {
+      setFront(renderFront(await loadImage(file)));
+    } catch {
+      setError(NOT_AN_IMAGE);
     }
   }
 
@@ -149,11 +167,11 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
           {found}
         </p>
       )}
-      {coverUrl && (
+      {coverUrl && front === undefined && (
         <label className="row found-cover">
           <img src={coverUrl} alt="Sampul hasil pencarian" />
-          <Checkbox checked={useCover} onCheckedChange={(c) => setUseCover(c === true)} aria-label="Pakai sampul ini sebagai sampul depan seri" />
-          <span className="hint">Pakai sampul ini sebagai sampul depan seri</span>
+          <Checkbox checked={useCover} onCheckedChange={(c) => setUseCover(c === true)} aria-label="Pakai sampul ini sebagai sampul depan buku ini" />
+          <span className="hint">Pakai sampul ini sebagai sampul depan buku ini</span>
         </label>
       )}
       <label className="field">
@@ -185,6 +203,38 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
         <span>Catatan (opsional)</span>
         <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
+      <div className="field">
+        <span>Sampul depan (opsional)</span>
+        <div className="row found-cover">
+          {shownFront && <img src={shownFront} alt="Sampul depan" />}
+          <Button type="button" variant="outline" size="sm" onClick={() => frontRef.current?.click()}>
+            {shownFront ? 'Ganti sampul' : 'Pilih sampul'}
+          </Button>
+          {shownFront && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={() => setFront(null)}
+            >
+              Hapus sampul
+            </Button>
+          )}
+          <input
+            ref={frontRef}
+            type="file"
+            accept="image/*"
+            aria-label="Pilih sampul depan"
+            className="visually-hidden"
+            onChange={(e) => {
+              void pickFront(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </div>
+        <span className="hint">Tampil di sisi buku ini saat ia berdiri paling ujung di barisan rak.</span>
+      </div>
       <div className="row">
         <ThicknessField value={thickness.text} onChange={thickness.change} />
         <SizeField label="Tinggi (cm)" value={height.text} onChange={height.change} />
