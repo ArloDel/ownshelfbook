@@ -151,3 +151,22 @@ describe('last published volumes in backups', () => {
     }
   });
 });
+
+describe('front covers in backups', () => {
+  const withFront = { ...data, covers: [{ key: 'Naruto', image: 'data:image/webp;base64,AAA', front: 'data:image/webp;base64,BBB' }] };
+
+  test('a front cover makes the round trip; an image without one has none', () => {
+    expect(parseBackup(toBackup(withFront))).toEqual(withFront);
+    const plain = { ...data, covers: [{ key: 'Naruto', image: 'data:image/webp;base64,AAA' }] };
+    expect(parseBackup(toBackup(plain)).covers![0]).not.toHaveProperty('front');
+  });
+
+  test('a front cover that is not an inline picture, or is too big, is rejected', () => {
+    const notInline = JSON.parse(toBackup(withFront));
+    notInline.covers[0].front = 'http://x';
+    expect(() => parseBackup(JSON.stringify(notInline))).toThrow('gambar ke-1');
+    const huge = JSON.parse(toBackup(withFront));
+    huge.covers[0].front = 'data:image/webp;base64,' + 'A'.repeat(300_001);
+    expect(() => parseBackup(JSON.stringify(huge))).toThrow('gambar ke-1');
+  });
+});

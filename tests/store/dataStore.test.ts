@@ -300,3 +300,40 @@ describe('last published volumes', () => {
     expect(s.getState().lastPublished).toEqual({});
   });
 });
+
+describe('front covers', () => {
+  const spine = 'data:image/webp;base64,AAA';
+  const front = 'data:image/webp;base64,BBB';
+
+  test('setCover keeps a front cover beside the spine; it loads, exports and is removed with it', async () => {
+    const s = createDataStore();
+    await s.getState().hydrate();
+    await s.getState().setCover('Naruto', spine, front);
+    const fresh = createDataStore();
+    await fresh.getState().hydrate();
+    expect(fresh.getState().covers).toEqual({ Naruto: spine });
+    expect(fresh.getState().fronts).toEqual({ Naruto: front });
+    const text = fresh.getState().exportData();
+    await fresh.getState().removeCover('Naruto');
+    expect(fresh.getState().fronts).toEqual({});
+    await fresh.getState().importData(text);
+    expect(fresh.getState().fronts).toEqual({ Naruto: front });
+  });
+
+  test('saving only a spine drops an old front cover', async () => {
+    const s = createDataStore();
+    await s.getState().hydrate();
+    await s.getState().setCover('Naruto', spine, front);
+    await s.getState().setCover('Naruto', spine);
+    expect(s.getState().fronts).toEqual({});
+    expect((await loadAll()).covers).toEqual([{ key: 'Naruto', image: spine }]);
+  });
+
+  test('a front cover too big for a backup is refused', async () => {
+    const s = createDataStore();
+    await s.getState().hydrate();
+    const huge = 'data:image/png;base64,' + 'A'.repeat(300_001);
+    await expect(s.getState().setCover('Naruto', spine, huge)).rejects.toThrow('Gambar terlalu besar');
+    expect(s.getState().covers).toEqual({});
+  });
+});
