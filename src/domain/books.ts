@@ -1,3 +1,4 @@
+import { normalizeIsbn } from './isbn';
 import type { Book, BookType } from './types';
 
 export const BOOK_DEFAULTS: Record<BookType, { thicknessCm: number; heightCm: number }> = {
@@ -59,6 +60,8 @@ export interface NewBookInput {
   volume?: number;
   author?: string;
   notes?: string;
+  /** Any ISBN-10 or ISBN-13; kept as ISBN-13. */
+  isbn?: string;
   color?: string;
   /** Spine thickness in cm; omitted → default for the type. */
   thicknessCm?: number;
@@ -72,6 +75,7 @@ export function createBook(input: NewBookInput): Book {
   const series = input.series?.trim() || undefined;
   const thicknessCm = bookThickness(input.type, input.thicknessCm);
   const heightCm = bookHeight(input.type, input.heightCm);
+  const isbn = checkIsbn(input.isbn);
   return {
     id: crypto.randomUUID(),
     title,
@@ -80,6 +84,7 @@ export function createBook(input: NewBookInput): Book {
     type: input.type,
     author: input.author?.trim() || undefined,
     notes: input.notes?.trim() || undefined,
+    ...(isbn ? { isbn } : {}),
     color: input.color ?? seriesColor(series ?? title),
     ...BOOK_DEFAULTS[input.type],
     thicknessCm,
@@ -87,6 +92,14 @@ export function createBook(input: NewBookInput): Book {
     placement: null,
     createdAt: Date.now(),
   };
+}
+
+/** An empty ISBN is none; anything else must be a valid ISBN, returned as ISBN-13. */
+export function checkIsbn(input: string | undefined): string | undefined {
+  if (!input?.trim()) return undefined;
+  const isbn = normalizeIsbn(input);
+  if (!isbn) throw new Error('ISBN tidak valid. Periksa lagi angkanya.');
+  return isbn;
 }
 
 export const MAX_SERIES_BATCH = 500;

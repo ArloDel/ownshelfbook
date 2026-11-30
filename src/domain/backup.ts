@@ -83,6 +83,7 @@ function checkBook(b: unknown, i: number): Book {
     (b.volume === undefined || isNum(b.volume)) &&
     optStr(b.author) &&
     optStr(b.notes) &&
+    optStr(b.isbn) &&
     isStr(b.color) &&
     isNum(b.thicknessCm) &&
     isNum(b.heightCm) &&

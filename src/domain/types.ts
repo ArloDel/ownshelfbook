@@ -13,6 +13,8 @@ export interface Book {
   type: BookType;
   author?: string;
   notes?: string;
+  /** ISBN-13, digits only. */
+  isbn?: string;
   color: string;
   thicknessCm: number;
   heightCm: number;
