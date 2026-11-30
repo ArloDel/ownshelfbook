@@ -12,6 +12,7 @@ import { ExploreControls } from './ExploreControls';
 import { Lights } from './Lights';
 import { RoomMesh } from './RoomMesh';
 import { ShelfMesh } from './ShelfMesh';
+import { setPhotoTaker } from './photo';
 import { SlotHits } from './SlotHits';
 
 const FLOOR = new Plane(new Vector3(0, 1, 0), 0);
@@ -125,6 +126,21 @@ function SceneContent() {
   );
 }
 
+/** Lets the "Foto rak" button take a picture: render a fresh frame and read it back before the buffer clears. */
+function PhotoTaker() {
+  const { gl, scene, camera } = useThree();
+  useEffect(
+    () =>
+      setPhotoTaker(async () => {
+        gl.render(scene, camera);
+        const url = gl.domElement.toDataURL('image/png');
+        return (await fetch(url)).blob();
+      }),
+    [gl, scene, camera],
+  );
+  return null;
+}
+
 export function Scene() {
   const room = useDataStore.getState().room;
   return (
@@ -139,6 +155,7 @@ export function Scene() {
       }}
     >
       <SceneContent />
+      <PhotoTaker />
     </Canvas>
   );
 }
