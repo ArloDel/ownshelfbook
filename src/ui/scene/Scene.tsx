@@ -17,6 +17,7 @@ import { SlotHits } from './SlotHits';
 
 const FLOOR = new Plane(new Vector3(0, 1, 0), 0);
 const TINT_SELECTED = '#2f8a6d';
+const BACKGROUND = '#e9e2d6';
 const TINT_OVERLAP = '#d0392b';
 
 interface Drag {
@@ -133,8 +134,17 @@ function PhotoTaker() {
     () =>
       setPhotoTaker(async () => {
         gl.render(scene, camera);
-        const url = gl.domElement.toDataURL('image/png');
-        return (await fetch(url)).blob();
+        // The page colour behind the canvas is CSS, not part of the frame: paint it under the picture.
+        const src = gl.domElement;
+        const out = document.createElement('canvas');
+        out.width = src.width;
+        out.height = src.height;
+        const ctx = out.getContext('2d');
+        if (!ctx) return null;
+        ctx.fillStyle = BACKGROUND;
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.drawImage(src, 0, 0);
+        return new Promise<Blob | null>((resolve) => out.toBlob(resolve, 'image/png'));
       }),
     [gl, scene, camera],
   );
@@ -147,7 +157,7 @@ export function Scene() {
     <Canvas
       shadows="soft"
       camera={{ position: [room.widthCm / 200, 1.9, room.depthCm / 100], fov: 50, near: 0.05, far: 100 }}
-      style={{ background: '#e9e2d6' }}
+      style={{ background: BACKGROUND }}
       // A click on nothing interactive (a wall, the ceiling) lets go of a pinned book card.
       onPointerMissed={() => {
         const ui = useUiStore.getState();
