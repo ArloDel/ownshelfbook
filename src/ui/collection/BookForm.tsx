@@ -1,4 +1,6 @@
-import { checkBookSize } from '../../domain/books';
+import { checkBookSize, checkIsbn } from '../../domain/books';
+import { normalizeIsbn } from '../../domain/isbn';
+import { lookupIsbn } from '../../lookup/isbnLookup';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -19,11 +21,43 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
   const [author, setAuthor] = useState(book?.author ?? '');
   const [notes, setNotes] = useState(book?.notes ?? '');
   const [color, setColor] = useState(book?.color ?? '#8a6d4b');
+  const [isbn, setIsbn] = useState(book?.isbn ?? '');
+  const [searching, setSearching] = useState(false);
+  const [found, setFound] = useState<string | null>(null);
   const thickness = useThickness(type, book?.thicknessCm);
   const height = useHeight(type, book?.heightCm);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const name = editing ? 'Edit buku' : 'Tambah buku';
+
+  /** Fill the fields still empty from the ISBN; what was typed already stays. */
+  async function search() {
+    setError(null);
+    setFound(null);
+    const clean = normalizeIsbn(isbn);
+    if (!clean) {
+      setError('ISBN tidak valid. Periksa lagi angkanya.');
+      return;
+    }
+    setIsbn(clean);
+    setSearching(true);
+    try {
+      const hit = await lookupIsbn(clean);
+      if (!hit) {
+        setFound('Tidak ditemukan. Isi datanya sendiri; ISBN tetap disimpan.');
+        return;
+      }
+      if (!title.trim()) setTitle(hit.title);
+      if (!series.trim() && hit.series) setSeries(hit.series);
+      if (!volume.trim() && hit.volume !== undefined) setVolume(String(hit.volume));
+      if (!author.trim() && hit.author) setAuthor(hit.author);
+      setFound(`Ditemukan di ${hit.source}.`);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSearching(false);
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -35,7 +69,7 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
     setSaving(true);
     try {
       if (!editing) {
-        await addBook({ title, series, volume: vol, type, author, notes, thicknessCm: thickness.cm(), heightCm: height.cm() });
+        await addBook({ title, series, volume: vol, type, author, notes, isbn, thicknessCm: thickness.cm(), heightCm: height.cm() });
       } else {
         if (!title.trim()) throw new Error('Judul wajib diisi');
         // Same ranges and rounding as a new book.
@@ -49,6 +83,7 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
           type,
           author: author.trim() || undefined,
           notes: notes.trim() || undefined,
+          isbn: checkIsbn(isbn),
           color,
           thicknessCm: t,
           heightCm: h,
@@ -65,9 +100,37 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
   return (
     <form aria-label={name} className="card form" onSubmit={submit}>
       <h3>{name}</h3>
+      <div className="row isbn-row">
+        <label className="field grow">
+          <span>ISBN</span>
+          <Input
+            value={isbn}
+            inputMode="numeric"
+            placeholder="978…"
+            // A new book usually starts from the barcode on its back.
+            autoFocus={!editing}
+            onChange={(e) => setIsbn(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter here looks the book up; it does not save the form.
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void search();
+              }
+            }}
+          />
+        </label>
+        <Button type="button" variant="outline" disabled={searching || !isbn.trim()} onClick={() => void search()}>
+          {searching ? 'Mencari…' : 'Cari'}
+        </Button>
+      </div>
+      {found && (
+        <p role="status" className="hint">
+          {found}
+        </p>
+      )}
       <label className="field">
         <span>Judul</span>
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={editing} />
       </label>
       <div className="row">
         <label className="field grow">
