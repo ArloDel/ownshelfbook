@@ -9,6 +9,7 @@ import { bookLabel, placementLabel } from '../common/labels';
 import { BookForm } from './BookForm';
 import { SeriesForm } from './SeriesForm';
 import { SeriesProgress } from './SeriesProgress';
+import { StatsPanel } from './StatsPanel';
 import { SpineImageButton } from './SpineImageDialog';
 
 type TypeFilter = 'semua' | BookType;
@@ -86,6 +87,8 @@ export function CollectionPage() {
         </Button>
         <Button onClick={() => setPanel({ kind: 'series' })}>Tambah berseri</Button>
       </div>
+
+      {books.length > 0 && <StatsPanel />}
 
       {panel?.kind === 'add' && <BookForm onDone={() => setPanel(null)} />}
       {panel?.kind === 'series' && <SeriesForm onDone={() => setPanel(null)} />}

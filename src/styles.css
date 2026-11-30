@@ -289,6 +289,51 @@
   .group h3 {
     font-size: var(--text-lg);
   }
+  .stats {
+    margin-bottom: var(--space-6);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .stats summary {
+    cursor: pointer;
+    font-weight: 500;
+  }
+  .stats-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: var(--space-3) 0;
+  }
+  .stats-totals dt {
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+  }
+  .stats-totals dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .stats-shelves {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .stats-shelves th,
+  .stats-shelves td {
+    padding: var(--space-1) var(--space-2);
+    text-align: right;
+    border-top: 1px solid var(--line);
+  }
+  .stats-shelves th:first-child,
+  .stats-shelves td:first-child {
+    text-align: left;
+  }
+  .stats-shelves th {
+    font-weight: 500;
+    color: var(--muted-foreground);
+    border-top: none;
+  }
   .group header .missing-volumes {
     color: var(--warn);
   }

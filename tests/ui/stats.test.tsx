@@ -36,8 +36,14 @@ test('statistics show each shelf: books, used and free width, and how many more 
 });
 
 test('without shelves the statistics say there are none', async () => {
+  await useDataStore.getState().addBook({ title: 'Laskar Pelangi', type: 'buku' });
   const user = userEvent.setup();
   render(<CollectionPage />);
   await user.click(screen.getByText('Statistik'));
   expect(within(screen.getByRole('group', { name: 'Statistik' })).getByText('Belum ada rak.')).toBeInTheDocument();
+});
+
+test('an empty collection has no statistics', () => {
+  render(<CollectionPage />);
+  expect(screen.queryByText('Statistik')).not.toBeInTheDocument();
 });
