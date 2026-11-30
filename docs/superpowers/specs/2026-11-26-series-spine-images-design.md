@@ -62,3 +62,9 @@ Di rak 3D, punggung buku sekarang hanya warna seri dan judul kecil yang muncul s
 - Cara menerapkan tekstur hanya ke sisi depan instanced box (material array per sisi atau UV/geometri khusus).
 - Gaya persis dialog dan thumbnail, selama mengikuti design system.
 - Tempat kode pemrosesan gambar (canvas) dan cara mengujinya di jsdom (mis. memisahkan perhitungan potongan yang murni dari pemanggilan canvas).
+
+## Tambahan 2026-11-30: sampul depan
+- Gambar yang sama juga disimpan utuh sebagai sampul depan (`Cover.front?`, maks. 512 × 512 px, WebP 0,8) dan ikut di cadangan. Batas panjangnya sama dengan gambar punggung.
+- Di 3D, buku terakhir tiap lapisan yang sisi kanannya terlihat (miring, atau ada ruang ≥ 1 cm) menampilkan sampul itu. Seri tanpa sampul mendapat bingkai tipis, dan saat dekat juga nama seri + volumenya.
+- Gambar punggung yang dibuat sebelum tambahan ini belum punya sampul. Pilih ulang gambarnya di dialog supaya sampulnya ikut tersimpan.
+- Rincian tugas: `docs/superpowers/plans/2026-11-30-front-cover.md`.
