@@ -289,6 +289,12 @@
   .group h3 {
     font-size: var(--text-lg);
   }
+  .group header .missing-volumes {
+    color: var(--warn);
+  }
+  .group header .last-published {
+    margin-left: auto;
+  }
   .group ul {
     list-style: none;
     margin: 0;

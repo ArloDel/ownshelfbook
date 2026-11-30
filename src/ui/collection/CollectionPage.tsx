@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { bookLabel, placementLabel } from '../common/labels';
 import { BookForm } from './BookForm';
 import { SeriesForm } from './SeriesForm';
+import { SeriesProgress } from './SeriesProgress';
 import { SpineImageButton } from './SpineImageDialog';
 
 type TypeFilter = 'semua' | BookType;
@@ -126,6 +127,7 @@ export function CollectionPage() {
               />
               <h3>{name}</h3>
               <small>{list.length} buku</small>
+              <SeriesProgress name={name} />
               <SpineImageButton name={name} />
             </header>
             <ul>
