@@ -37,6 +37,8 @@ export interface DataState {
   books: Book[];
   /** Series spine images by series key (`series ?? title`), as data URLs. */
   covers: Record<string, string>;
+  /** Series front covers by series key, as data URLs. */
+  fronts: Record<string, string>;
   /** Last published volume by series key. */
   lastPublished: Record<string, number>;
   /** Last persistence/load error, shown to the user; null when all is well. */
@@ -67,7 +69,8 @@ export interface DataState {
   setRoom(room: Room): Promise<void>;
   importData(text: string): Promise<void>;
   exportData(): string;
-  setCover(key: string, image: string): Promise<void>;
+  /** Save a series' spine image and, when given, its front cover; without one an older front cover goes. */
+  setCover(key: string, image: string, front?: string): Promise<void>;
   removeCover(key: string): Promise<void>;
   /** Mark the last published volume of a series; null clears it. */
   setLastPublished(key: string, volume: number | null): Promise<void>;
@@ -160,6 +163,8 @@ function nextShelfName(shelves: Shelf[]): string {
 }
 
 const toCoverMap = (list: Cover[]): Record<string, string> => Object.fromEntries(list.map((c) => [c.key, c.image]));
+const toFrontMap = (list: Cover[]): Record<string, string> =>
+  Object.fromEntries(list.flatMap((c) => (c.front ? [[c.key, c.front]] : [])));
 const toLastMap = (list: LastPublished[]): Record<string, number> => Object.fromEntries(list.map((l) => [l.key, l.volume]));
 
 const SAVE_ERROR = 'Perubahan gagal disimpan ke penyimpanan browser dan dibatalkan. Coba lagi, atau ekspor cadangan.';
@@ -172,17 +177,17 @@ export const createDataStore = () =>
      * a change on screen that is not on disk.
      */
     async function commit(
-      next: Partial<Pick<DataState, 'books' | 'shelves' | 'room' | 'covers' | 'lastPublished'>>,
+      next: Partial<Pick<DataState, 'books' | 'shelves' | 'room' | 'covers' | 'fronts' | 'lastPublished'>>,
       write: () => Promise<void>,
     ): Promise<boolean> {
-      const { books, shelves, room, covers, lastPublished } = get();
+      const { books, shelves, room, covers, fronts, lastPublished } = get();
       set(next);
       try {
         await repo.transact(write);
         return true;
       } catch (err) {
         console.error(err);
-        set({ books, shelves, room, covers, lastPublished, error: SAVE_ERROR });
+        set({ books, shelves, room, covers, fronts, lastPublished, error: SAVE_ERROR });
         return false;
       }
     }
@@ -206,6 +211,7 @@ export const createDataStore = () =>
       shelves: [],
       books: [],
       covers: {},
+      fronts: {},
       lastPublished: {},
       error: null,
 
@@ -214,7 +220,7 @@ export const createDataStore = () =>
       async hydrate() {
         try {
           const { covers, lastPublished, ...data } = await repo.loadAll();
-          set({ ...data, covers: toCoverMap(covers ?? []), lastPublished: toLastMap(lastPublished ?? []), loaded: true, error: null });
+          set({ ...data, covers: toCoverMap(covers ?? []), fronts: toFrontMap(covers ?? []), lastPublished: toLastMap(lastPublished ?? []), loaded: true, error: null });
         } catch (err) {
           console.error(err);
           set({ error: 'Gagal memuat data dari penyimpanan browser. Muat ulang halaman untuk mencoba lagi.' });
@@ -349,32 +355,39 @@ export const createDataStore = () =>
         // A backup without images (or last published volumes) leaves the saved ones alone.
         set({
           ...rest,
-          ...(covers ? { covers: toCoverMap(covers) } : {}),
+          ...(covers ? { covers: toCoverMap(covers), fronts: toFrontMap(covers) } : {}),
           ...(lastPublished ? { lastPublished: toLastMap(lastPublished) } : {}),
           error: null,
         });
       },
 
       exportData() {
-        const { room, shelves, books, covers, lastPublished } = get();
+        const { room, shelves, books, covers, fronts, lastPublished } = get();
         return toBackup({
           room,
           shelves,
           books,
-          covers: Object.entries(covers).map(([key, image]) => ({ key, image })),
+          covers: Object.entries(covers).map(([key, image]) => ({ key, image, ...(fronts[key] ? { front: fronts[key] } : {}) })),
           lastPublished: Object.entries(lastPublished).map(([key, volume]) => ({ key, volume })),
         });
       },
 
-      async setCover(key, image) {
+      async setCover(key, image, front) {
         // Never keep an image a backup could not carry back in: that export would be refused on restore.
-        if (image.length > MAX_COVER_CHARS) throw new Error('Gambar terlalu besar untuk disimpan. Pilih gambar lain.');
-        await commit({ covers: { ...get().covers, [key]: image } }, () => repo.saveCover({ key, image }));
+        if (image.length > MAX_COVER_CHARS || (front?.length ?? 0) > MAX_COVER_CHARS) {
+          throw new Error('Gambar terlalu besar untuk disimpan. Pilih gambar lain.');
+        }
+        const { [key]: _old, ...otherFronts } = get().fronts;
+        await commit(
+          { covers: { ...get().covers, [key]: image }, fronts: front ? { ...otherFronts, [key]: front } : otherFronts },
+          () => repo.saveCover({ key, image, ...(front ? { front } : {}) }),
+        );
       },
 
       async removeCover(key) {
         const { [key]: _gone, ...rest } = get().covers;
-        await commit({ covers: rest }, () => repo.deleteCover(key));
+        const { [key]: _front, ...fronts } = get().fronts;
+        await commit({ covers: rest, fronts }, () => repo.deleteCover(key));
       },
 
       async setLastPublished(key, volume) {

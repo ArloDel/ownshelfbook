@@ -67,6 +67,8 @@ export interface Room {
 export interface Cover {
   key: string;
   image: string;
+  /** Front cover, shown on the side of the last book in a row. Missing on older data. */
+  front?: string;
 }
 
 /** The last volume of a series that has come out, so volumes not bought yet show as missing. */

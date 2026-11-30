@@ -92,11 +92,12 @@ function checkBook(b: unknown, i: number): Book {
   return b as unknown as Book;
 }
 
+const isInlineImage = (v: unknown): v is string => isStr(v) && v.startsWith('data:image/') && v.length <= MAX_COVER_CHARS;
+
 function checkCover(c: unknown, i: number): Cover {
-  const ok =
-    isObj(c) && isStr(c.key) && isStr(c.image) && c.image.startsWith('data:image/') && c.image.length <= MAX_COVER_CHARS;
+  const ok = isObj(c) && isStr(c.key) && isInlineImage(c.image) && (c.front === undefined || isInlineImage(c.front));
   if (!ok) fail(`gambar ke-${i + 1}`);
-  return { key: c.key as string, image: c.image as string };
+  return { key: c.key as string, image: c.image as string, ...(c.front !== undefined ? { front: c.front as string } : {}) };
 }
 
 function checkLastPublished(l: unknown, i: number): LastPublished {
