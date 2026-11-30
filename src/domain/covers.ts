@@ -30,3 +30,12 @@ export function spineCrop(srcW: number, srcH: number, ratio: number, pos: number
     outH: SPINE_HEIGHT_PX,
   };
 }
+
+/** Longest side of a stored front cover, in px: small enough for a backup, sharp enough on a book side. */
+export const FRONT_MAX_PX = 512;
+
+/** Size of the stored front cover: the whole picture shrunk to fit 512 × 512, never enlarged. */
+export function frontSize(srcW: number, srcH: number): { outW: number; outH: number } {
+  const scale = Math.min(1, FRONT_MAX_PX / Math.max(srcW, srcH));
+  return { outW: Math.max(1, Math.round(srcW * scale)), outH: Math.max(1, Math.round(srcH * scale)) };
+}
