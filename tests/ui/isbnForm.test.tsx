@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { lookupIsbn } from '../../src/lookup/isbnLookup';
 import { useDataStore } from '../../src/store/dataStore';
 import { BookForm } from '../../src/ui/collection/BookForm';
+import { coverFromUrl } from '../../src/ui/collection/spineImage';
 import { resetAll } from './helpers';
 
 vi.mock('../../src/lookup/isbnLookup', () => ({
@@ -10,9 +11,12 @@ vi.mock('../../src/lookup/isbnLookup', () => ({
   lookupIsbn: vi.fn(),
 }));
 
+vi.mock('../../src/ui/collection/spineImage', () => ({ coverFromUrl: vi.fn() }));
+
 beforeEach(async () => {
   await resetAll();
   vi.mocked(lookupIsbn).mockReset();
+  vi.mocked(coverFromUrl).mockReset();
 });
 
 function open(onDone = vi.fn()) {
@@ -90,4 +94,58 @@ test('editing a book shows and saves its ISBN', async () => {
   await user.clear(within(form).getByLabelText('ISBN'));
   await user.click(within(form).getByRole('button', { name: 'Simpan' }));
   await waitFor(() => expect(useDataStore.getState().books[0].isbn).toBeUndefined());
+});
+
+describe('cover from the lookup', () => {
+  const hit = { title: 'Claymore', series: 'Claymore', volume: 3, coverUrl: 'https://covers.openlibrary.org/b/id/1-L.jpg', source: 'Open Library' as const };
+
+  async function searchAndSave(prep?: (form: HTMLElement, user: ReturnType<typeof userEvent.setup>) => Promise<void>) {
+    vi.mocked(lookupIsbn).mockResolvedValue(hit);
+    vi.mocked(coverFromUrl).mockResolvedValue({ spine: 'data:image/webp;base64,S', front: 'data:image/webp;base64,F' });
+    const { user, form, onDone } = open();
+    await user.type(within(form).getByLabelText('ISBN'), '9781421506203');
+    await user.click(within(form).getByRole('button', { name: 'Cari' }));
+    await within(form).findByAltText('Sampul hasil pencarian');
+    await prep?.(form, user);
+    await user.click(within(form).getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    return form;
+  }
+
+  test('a series without a picture takes the found cover for its spine and front', async () => {
+    await searchAndSave();
+    expect(coverFromUrl).toHaveBeenCalledWith(hit.coverUrl, expect.any(Number));
+    expect(useDataStore.getState().covers.Claymore).toBe('data:image/webp;base64,S');
+    expect(useDataStore.getState().fronts.Claymore).toBe('data:image/webp;base64,F');
+  });
+
+  test('unticking keeps the series without a picture', async () => {
+    await searchAndSave(async (form, user) => {
+      await user.click(within(form).getByRole('checkbox', { name: /Pakai sampul ini/ }));
+    });
+    expect(coverFromUrl).not.toHaveBeenCalled();
+    expect(useDataStore.getState().covers).toEqual({});
+  });
+
+  test('a series that already has a picture keeps it unless ticked', async () => {
+    await useDataStore.getState().setCover('Claymore', 'data:image/webp;base64,OLD');
+    await searchAndSave(async (form) => {
+      expect(within(form).getByRole('checkbox', { name: /Pakai sampul ini/ })).not.toBeChecked();
+    });
+    expect(useDataStore.getState().covers.Claymore).toBe('data:image/webp;base64,OLD');
+  });
+
+  test('a cover that cannot be loaded still saves the book', async () => {
+    vi.mocked(coverFromUrl).mockRejectedValue(new Error('blocked'));
+    vi.mocked(lookupIsbn).mockResolvedValue(hit);
+    const { user, form, onDone } = open();
+    await user.type(within(form).getByLabelText('ISBN'), '9781421506203');
+    await user.click(within(form).getByRole('button', { name: 'Cari' }));
+    await within(form).findByAltText('Sampul hasil pencarian');
+    vi.mocked(coverFromUrl).mockRejectedValue(new Error('blocked'));
+    await user.click(within(form).getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(useDataStore.getState().books).toHaveLength(1);
+    expect(useDataStore.getState().covers).toEqual({});
+  });
 });
