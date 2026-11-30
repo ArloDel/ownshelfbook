@@ -7,6 +7,7 @@ import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
 import { groupBooks } from '../collection/CollectionPage';
 import { bookLabel } from '../common/labels';
+import { SlotSuggestions } from './SlotSuggestions';
 
 export function UnplacedList({ onCollapse }: { onCollapse?(): void } = {}) {
   const books = useDataStore((s) => s.books);
@@ -56,6 +57,7 @@ export function UnplacedList({ onCollapse }: { onCollapse?(): void } = {}) {
           </Button>
         </div>
       )}
+      {checked.length > 0 && <SlotSuggestions ids={checked} />}
       {unplaced.length === 0 && <p className="hint">Semua buku sudah ditata.</p>}
       {groups.map(([name, list]) => {
         const ids = list.map((b) => b.id);
