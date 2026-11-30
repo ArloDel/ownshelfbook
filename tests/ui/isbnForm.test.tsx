@@ -117,7 +117,7 @@ describe('cover from the lookup', () => {
     return form;
   }
 
-  test('the found cover becomes this book's front cover; the series spine is left alone', async () => {
+  test('the found cover becomes the front cover of this book; the series spine is left alone', async () => {
     await searchAndSave();
     expect(frontFromUrl).toHaveBeenCalledWith(hit.coverUrl);
     const [book] = useDataStore.getState().books;
