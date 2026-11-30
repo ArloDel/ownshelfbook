@@ -646,6 +646,15 @@
     color: var(--muted-foreground);
     font-size: var(--text-xs);
   }
+  .explore-card .explore-cover {
+    display: block;
+    width: auto;
+    height: 160px;
+    max-width: 100%;
+    margin-bottom: var(--space-1);
+    object-fit: contain;
+    border-radius: var(--radius-hair);
+  }
   .explore-card.pinned {
     outline: 2px solid var(--primary);
   }
