@@ -30,6 +30,7 @@ function SceneContent() {
   const shelves = useDataStore((s) => s.shelves);
   const books = useDataStore((s) => s.books);
   const covers = useDataStore((s) => s.covers);
+  const fronts = useDataStore((s) => s.fronts);
   const updateShelf = useDataStore((s) => s.updateShelf);
   const mode = useUiStore((s) => s.mode);
   const selectedShelfId = useUiStore((s) => s.selectedShelfId);
@@ -119,7 +120,7 @@ function SceneContent() {
             {mode === 'isi' && !exploring && <SlotHits shelf={s} books={books} selected={selectedSlot} onSelect={selectSlot} />}
           </ShelfMesh>
         ))}
-        <BooksMesh books={books} shelves={shown} highlightId={highlightId} covers={covers} pickable={exploring} />
+        <BooksMesh books={books} shelves={shown} highlightId={highlightId} covers={covers} fronts={fronts} pickable={exploring} />
       </group>
       {exploring ? <ExploreControls walkTarget={walkTarget} /> : <CameraFocus />}
       <OrbitControls enabled={!exploring} makeDefault target={[0, 0.8, 0]} maxPolarAngle={Math.PI / 2 - 0.05} minDistance={0.3} maxDistance={15} />

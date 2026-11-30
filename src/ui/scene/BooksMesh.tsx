@@ -8,8 +8,8 @@ import { seriesKey } from '../../domain/covers';
 import { booksInSlot } from '../../domain/placement';
 import { canDoubleStack, columnCount, riserOf, slotRect } from '../../domain/shelves';
 import type { Book, Layer, Shelf } from '../../domain/types';
-import { bandColor, heightFactor, leanBook, spineBands } from './bookLook';
-import { splitByCover, spineLabelText, volumeFontSize } from './covers3d';
+import { bandColor, heightFactor, leanBook, spineBands, type Band } from './bookLook';
+import { sideFrame, splitByCover, splitSides, spineLabelText, volumeFontSize } from './covers3d';
 import { backBookDepth, backBookZ, backSpace, riserBox } from './layers';
 import { layoutBooksInSlot, type SlotBox } from './layout';
 
@@ -140,22 +140,27 @@ export function BooksMesh({
   shelves,
   highlightId,
   covers = NO_COVERS,
+  fronts = NO_COVERS,
   pickable = false,
 }: {
   books: Book[];
   shelves: Shelf[];
   highlightId?: string | null;
   covers?: Record<string, string>;
+  /** Front covers by series key, shown on open book sides. */
+  fronts?: Record<string, string>;
   /** While exploring: books can be pointed at and clicked to show their card. */
   pickable?: boolean;
 }) {
   const hoveredId = useUiStore((s) => (pickable ? (s.exploreCard?.bookId ?? null) : null));
   const { placed, risers } = useMemo(() => placedLayout(books, shelves), [books, shelves]);
   const { plain, covered } = useMemo(() => splitByCover(placed, covers, highlightId), [placed, covers, highlightId]);
+  const sides = useMemo(() => splitSides(placed, fronts, highlightId), [placed, fronts, highlightId]);
   const ref = useRef<InstancedMesh>(null);
   const bandsRef = useRef<InstancedMesh>(null);
   const capacity = Math.max(1, placed.length);
-  const bandCapacity = Math.max(1, plain.length);
+  // Two spine bands per plain spine, four frame strips per plain open side.
+  const bandCapacity = Math.max(1, plain.length * 2 + sides.plain.length * 4);
 
   useLayoutEffect(() => {
     const mesh = ref.current;
@@ -169,27 +174,31 @@ export function BooksMesh({
       // The book being pointed at while exploring glows a little brighter.
       if (p.book.id === hoveredId) mesh.setColorAt(i, tmp.offsetHSL(0, 0, 0.15));
     });
-    // Spine bands only on books without an image.
-    plain.forEach((p, i) => {
-      bookWorld(p, bookMatrix);
-      const color = p.book.id === highlightId ? HIGHLIGHT : p.book.color;
-      spineBands(p.size).forEach((band, k) => {
-        dummy.position.set(...band.position);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(...band.size);
-        dummy.updateMatrix();
-        bands.setMatrixAt(i * 2 + k, partMatrix.multiplyMatrices(bookMatrix, dummy.matrix));
-        bands.setColorAt(i * 2 + k, tmp.set(bandColor(color)));
+    // Spine bands on books without an image, and a frame on open sides without a front cover.
+    let n = 0;
+    const strips = (list: PlacedBook[], shape: (size: [number, number, number]) => Band[]) =>
+      list.forEach((p) => {
+        bookWorld(p, bookMatrix);
+        const color = bandColor(p.book.id === highlightId ? HIGHLIGHT : p.book.color);
+        for (const band of shape(p.size)) {
+          dummy.position.set(...band.position);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(...band.size);
+          dummy.updateMatrix();
+          bands.setMatrixAt(n, partMatrix.multiplyMatrices(bookMatrix, dummy.matrix));
+          bands.setColorAt(n++, tmp.set(color));
+        }
       });
-    });
+    strips(plain, spineBands);
+    strips(sides.plain, sideFrame);
     mesh.count = placed.length;
-    bands.count = plain.length * 2;
+    bands.count = n;
     for (const m of [mesh, bands]) {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
       m.computeBoundingSphere();
     }
-  }, [placed, plain, highlightId, hoveredId]);
+  }, [placed, plain, sides, highlightId, hoveredId]);
 
   const bookAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.instanceId === undefined ? undefined : placed[e.instanceId]?.book);
   const onMove = (e: ThreeEvent<PointerEvent>) => {
@@ -232,6 +241,9 @@ export function BooksMesh({
       {[...covered].map(([key, items]) => (
         <CoveredSpines key={key} items={items} image={covers[key]} highlightId={highlightId} />
       ))}
+      {[...sides.covered].map(([key, items]) => (
+        <CoveredSpines key={`side-${key}`} items={items} image={fronts[key]} face="side" />
+      ))}
       <SpineLabels placed={placed} shelves={shelves} covers={covers} />
       {risers.map((r, i) => (
         <group key={`riser-${r.shelf.id}-${i}`} position={[r.shelf.position.x, r.shelf.elevationCm, r.shelf.position.z]} rotation-y={(r.shelf.rotationY * Math.PI) / 180}>
@@ -245,8 +257,21 @@ export function BooksMesh({
   );
 }
 
-/** One series' spine image, laid just in front of each of its books' spines. */
-function CoveredSpines({ items, image, highlightId }: { items: PlacedBook[]; image: string; highlightId?: string | null }) {
+/**
+ * One series' picture laid just outside a face of each of its books: the spine image on the spine,
+ * or the front cover on the right side. Seen from the right, the cover's left edge is at the spine.
+ */
+function CoveredSpines({
+  items,
+  image,
+  highlightId,
+  face = 'spine',
+}: {
+  items: PlacedBook[];
+  image: string;
+  highlightId?: string | null;
+  face?: 'spine' | 'side';
+}) {
   const ref = useRef<InstancedMesh>(null);
   const capacity = Math.max(1, items.length);
   const texture = useMemo(() => {
@@ -261,9 +286,17 @@ function CoveredSpines({ items, image, highlightId }: { items: PlacedBook[]; ima
     if (!mesh) return;
     items.forEach((p, i) => {
       bookWorld(p, bookMatrix);
-      dummy.position.set(0, 0, p.size[2] / 2 + 0.03);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(p.size[0], p.size[1], 1);
+      const [w, h, d] = p.size;
+      if (face === 'spine') {
+        dummy.position.set(0, 0, d / 2 + 0.03);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(w, h, 1);
+      } else {
+        // A quarter turn faces the plane right; its left edge then sits at the front, by the spine.
+        dummy.position.set(w / 2 + 0.03, 0, 0);
+        dummy.rotation.set(0, Math.PI / 2, 0);
+        dummy.scale.set(d, h, 1);
+      }
       dummy.updateMatrix();
       mesh.setMatrixAt(i, partMatrix.multiplyMatrices(bookMatrix, dummy.matrix));
       // A book highlighted from search glows warm; others show the picture as it is.
@@ -273,7 +306,7 @@ function CoveredSpines({ items, image, highlightId }: { items: PlacedBook[]; ima
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [items, highlightId]);
+  }, [items, highlightId, face]);
 
   return (
     <instancedMesh key={capacity} ref={ref} args={[undefined, undefined, capacity]} raycast={() => null}>
