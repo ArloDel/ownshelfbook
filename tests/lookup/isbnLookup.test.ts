@@ -75,3 +75,12 @@ test('an author that cannot be read is left out, the rest still comes back', asy
 test('no network at all says so', async () => {
   await expect(lookupIsbn('9781421506203', fakeFetch({ [OL]: 'fail', [GB]: 'fail' }).fn)).rejects.toThrow(LOOKUP_OFFLINE);
 });
+
+test('a service that never answers is given up on after the time limit', async () => {
+  // Answers only by failing when the request is aborted.
+  const hanging = vi.fn(
+    (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('timeout', 'TimeoutError')))),
+  ) as unknown as typeof fetch;
+  await expect(lookupIsbn('9781421506203', hanging, 20)).rejects.toThrow(LOOKUP_OFFLINE);
+});
