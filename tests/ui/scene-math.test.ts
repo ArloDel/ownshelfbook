@@ -148,3 +148,43 @@ describe('room walls', () => {
     expect(walls.find((w) => w.key === 'front')!.position[2]).toBeGreaterThan(200);
   });
 });
+
+import { sideFrame, splitSides } from '../../src/ui/scene/covers3d';
+
+describe('book sides in view', () => {
+  const twoSlots = () => {
+    const shelf = createShelf('kubus', 'K');
+    const naruto = Array.from({ length: 3 }, (_, i) => createBook({ title: 'Naruto', series: 'Naruto', volume: i + 1, type: 'komik' }));
+    const bleach = Array.from({ length: 2 }, (_, i) => createBook({ title: 'Bleach', series: 'Bleach', volume: i + 1, type: 'komik' }));
+    let books = placeBooks([...naruto, ...bleach], naruto.map((b) => b.id), { shelfId: shelf.id, row: 0, col: 0 });
+    books = placeBooks(books, bleach.map((b) => b.id), { shelfId: shelf.id, row: 0, col: 1 });
+    return { placed: placedBookBoxes(books, [shelf]), naruto, bleach };
+  };
+
+  test('only open sides are drawn; a series with a front cover gets its picture, others a plain cover', () => {
+    const { placed } = twoSlots();
+    const { plain, covered } = splitSides(placed, { Naruto: 'data:image/webp;base64,F' });
+    expect(covered.get('Naruto')!.map((p) => p.book.volume)).toEqual([3]);
+    expect(plain.map((p) => `${p.book.series} ${p.book.volume}`)).toEqual(['Bleach 2']);
+  });
+
+  test('a highlighted book shows a plain cover so its highlight stays visible', () => {
+    const { placed, naruto } = twoSlots();
+    const { plain, covered } = splitSides(placed, { Naruto: 'data:image/webp;base64,F' }, naruto[2].id);
+    expect(covered.has('Naruto')).toBe(false);
+    expect(plain.map((p) => p.book.volume)).toContain(3);
+  });
+
+  test('sideFrame lays four thin strips just outside the right side, around its edge', () => {
+    const strips = sideFrame([2, 18, 13]);
+    expect(strips).toHaveLength(4);
+    for (const s of strips) expect(s.position[0]).toBeGreaterThan(1);
+    // Two run along the depth (top and bottom), two along the height (front and back edge).
+    expect(strips.filter((s) => s.size[2] === 13)).toHaveLength(2);
+    expect(strips.filter((s) => s.size[1] === 18)).toHaveLength(2);
+    for (const s of strips) {
+      expect(Math.abs(s.position[1]) + s.size[1] / 2).toBeLessThanOrEqual(9);
+      expect(Math.abs(s.position[2]) + s.size[2] / 2).toBeLessThanOrEqual(6.5);
+    }
+  });
+});
