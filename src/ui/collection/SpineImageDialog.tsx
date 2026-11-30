@@ -114,7 +114,7 @@ function SpineImageDialog({ name, onClose }: { name: string; onClose(): void }) 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       {/* Paste anywhere in the dialog goes to the spine: Ctrl+V right after opening it is the quickest way in. */}
-      <DialogContent showCloseButton={false} className="sm:max-w-md" onPaste={(e) => void takeSpine(e.clipboardData?.files?.[0])}>
+      <DialogContent showCloseButton={false} className="max-h-[90vh] overflow-y-auto sm:max-w-md" onPaste={(e) => void takeSpine(e.clipboardData?.files?.[0])}>
         <DialogHeader>
           <DialogTitle>Gambar seri — {name}</DialogTitle>
           <DialogDescription>Untuk semua volume seri ini. Punggung tampil di setiap buku; sampul depan tampil di buku paling ujung barisan.</DialogDescription>
