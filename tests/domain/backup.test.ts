@@ -170,3 +170,13 @@ describe('front covers in backups', () => {
     expect(() => parseBackup(JSON.stringify(huge))).toThrow('gambar ke-1');
   });
 });
+
+describe('ISBN in backups', () => {
+  test('a book ISBN makes the round trip; a non-text ISBN is rejected', () => {
+    const withIsbn = { ...data, books: [{ ...data.books[0], isbn: '9781421506203' }] };
+    expect(parseBackup(toBackup(withIsbn))).toEqual(withIsbn);
+    const bad = JSON.parse(toBackup(withIsbn));
+    bad.books[0].isbn = 9781421506203;
+    expect(() => parseBackup(JSON.stringify(bad))).toThrow('buku ke-1');
+  });
+});

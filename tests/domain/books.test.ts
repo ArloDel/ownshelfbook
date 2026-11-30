@@ -83,3 +83,14 @@ test('checkBookSize accepts sizes in range and names the first one out of range'
   expect(() => checkBookSize({ thicknessCm: 0, heightCm: 20 })).toThrow('Tebal harus antara 0,1 dan 30 cm');
   expect(() => checkBookSize({ thicknessCm: 2, heightCm: 70 })).toThrow('Tinggi harus antara 5 dan 60 cm');
 });
+
+describe('ISBN on a book', () => {
+  test('a new book keeps its ISBN as ISBN-13', () => {
+    expect(createBook({ title: 'Claymore', type: 'komik', isbn: '1-4215-0620-3' }).isbn).toBe('9781421506203');
+  });
+
+  test('an empty ISBN is left out, an invalid one is refused', () => {
+    expect(createBook({ title: 'A', type: 'buku', isbn: '  ' }).isbn).toBeUndefined();
+    expect(() => createBook({ title: 'A', type: 'buku', isbn: '123' })).toThrow('ISBN tidak valid');
+  });
+});
