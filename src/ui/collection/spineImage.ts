@@ -51,7 +51,8 @@ function draw(img: HTMLImageElement, sx: number, sy: number, sw: number, sh: num
 
 /** Download a found cover and make both pictures from it: the spine strip (crop centred) and the front cover. */
 export async function coverFromUrl(url: string, ratio: number): Promise<{ spine: string; front: string }> {
-  const res = await fetch(url);
+  // Saving the book waits on this: never longer than a slow cover server deserves.
+  const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error(NOT_AN_IMAGE);
   const img = await loadImage(await res.blob());
   return { spine: renderSpine(img, ratio, 0.5), front: renderFront(img) };
