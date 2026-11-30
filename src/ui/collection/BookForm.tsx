@@ -1,9 +1,8 @@
 import { checkBookSize, checkIsbn } from '../../domain/books';
 import { normalizeIsbn } from '../../domain/isbn';
-import { seriesSpineRatio } from '../../domain/covers';
 import { lookupIsbn } from '../../lookup/isbnLookup';
 import { Checkbox } from '@/components/ui/checkbox';
-import { coverFromUrl } from './spineImage';
+import { frontFromUrl } from './spineImage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -60,9 +59,9 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
       setFound(`Ditemukan di ${hit.source}.`);
       if (hit.coverUrl) {
         setCoverUrl(hit.coverUrl);
-        // Offer it ticked only when the series has no picture yet: never replace one silently.
+        // Offer it ticked only when the series has no front cover yet: never replace one silently.
         const key = series.trim() || hit.series || title.trim() || hit.title;
-        setUseCover(!useDataStore.getState().covers[key]);
+        setUseCover(!useDataStore.getState().fronts[key]);
       }
     } catch (err) {
       setError((err as Error).message);
@@ -113,10 +112,7 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
   /** The book is saved by now; a cover that will not load (offline, blocked) is skipped, not an error. */
   async function saveFoundCover(url: string, key: string) {
     try {
-      const { books, setCover, setFront } = useDataStore.getState();
-      const { spine, front } = await coverFromUrl(url, seriesSpineRatio(books, key));
-      await setCover(key, spine);
-      await setFront(key, front);
+      await useDataStore.getState().setFront(key, await frontFromUrl(url));
     } catch (err) {
       console.error(err);
     }
@@ -156,8 +152,8 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
       {coverUrl && (
         <label className="row found-cover">
           <img src={coverUrl} alt="Sampul hasil pencarian" />
-          <Checkbox checked={useCover} onCheckedChange={(c) => setUseCover(c === true)} aria-label="Pakai sampul ini untuk gambar punggung dan sampul seri" />
-          <span className="hint">Pakai sampul ini untuk gambar punggung dan sampul seri</span>
+          <Checkbox checked={useCover} onCheckedChange={(c) => setUseCover(c === true)} aria-label="Pakai sampul ini sebagai sampul depan seri" />
+          <span className="hint">Pakai sampul ini sebagai sampul depan seri</span>
         </label>
       )}
       <label className="field">
