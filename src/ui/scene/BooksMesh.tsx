@@ -316,8 +316,8 @@ function CoveredSpines({
   );
 }
 
-/** Spine text only for shelves close to the camera (text is expensive). */
-function SpineLabels({ placed, shelves, covers }: { placed: PlacedBook[]; shelves: Shelf[]; covers: Record<string, string> }) {
+/** Ids of shelves close to the camera, checked a few times a second: text is drawn only there (it is expensive). */
+function useNearShelves(shelves: Shelf[]): Set<string> {
   const [near, setNear] = useState<Set<string>>(new Set());
   const acc = useRef(0);
   const v = useMemo(() => new Vector3(), []);
@@ -334,7 +334,12 @@ function SpineLabels({ placed, shelves, covers }: { placed: PlacedBook[]; shelve
     const same = next.size === near.size && [...next].every((id) => near.has(id));
     if (!same) setNear(next);
   });
+  return near;
+}
 
+/** Spine text only for shelves close to the camera. */
+function SpineLabels({ placed, shelves, covers }: { placed: PlacedBook[]; shelves: Shelf[]; covers: Record<string, string> }) {
+  const near = useNearShelves(shelves);
   return (
     <>
       {placed
