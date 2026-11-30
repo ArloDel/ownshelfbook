@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { MAX_COVER_CHARS, parseBackup, toBackup } from '../domain/backup';
+import { isLastPublishedVolume, MAX_COVER_CHARS, MAX_LAST_PUBLISHED, parseBackup, toBackup } from '../domain/backup';
 import { createBook, createSeriesBooks, type NewBookInput, type NewSeriesInput } from '../domain/books';
 import {
   fillLayer,
@@ -24,7 +24,7 @@ import {
   MAX_ROWS_COLS,
   minInnerWidth,
 } from '../domain/shelves';
-import type { AppData, Book, Cover, Layer, Room, Shelf, ShelfModel, SlotRef } from '../domain/types';
+import type { AppData, Book, Cover, LastPublished, Layer, Room, Shelf, ShelfModel, SlotRef } from '../domain/types';
 import { DEFAULT_ROOM } from '../persistence/db';
 import * as repo from '../persistence/repo';
 
@@ -37,6 +37,8 @@ export interface DataState {
   books: Book[];
   /** Series spine images by series key (`series ?? title`), as data URLs. */
   covers: Record<string, string>;
+  /** Last published volume by series key. */
+  lastPublished: Record<string, number>;
   /** Last persistence/load error, shown to the user; null when all is well. */
   error: string | null;
   clearError(): void;
@@ -67,6 +69,8 @@ export interface DataState {
   exportData(): string;
   setCover(key: string, image: string): Promise<void>;
   removeCover(key: string): Promise<void>;
+  /** Mark the last published volume of a series; null clears it. */
+  setLastPublished(key: string, volume: number | null): Promise<void>;
 }
 
 /** Books whose object identity changed between two arrays (domain functions keep unchanged books by reference). */
@@ -147,7 +151,7 @@ function normaliseImport(d: AppData): AppData {
       p.col < s.colWidthsCm[p.row].length;
     return valid ? b : { ...b, placement: null };
   });
-  return { room, shelves, books: normalizeOrders(books), covers: d.covers };
+  return { room, shelves, books: normalizeOrders(books), covers: d.covers, lastPublished: d.lastPublished };
 }
 
 function nextShelfName(shelves: Shelf[]): string {
@@ -156,6 +160,7 @@ function nextShelfName(shelves: Shelf[]): string {
 }
 
 const toCoverMap = (list: Cover[]): Record<string, string> => Object.fromEntries(list.map((c) => [c.key, c.image]));
+const toLastMap = (list: LastPublished[]): Record<string, number> => Object.fromEntries(list.map((l) => [l.key, l.volume]));
 
 const SAVE_ERROR = 'Perubahan gagal disimpan ke penyimpanan browser dan dibatalkan. Coba lagi, atau ekspor cadangan.';
 
@@ -167,17 +172,17 @@ export const createDataStore = () =>
      * a change on screen that is not on disk.
      */
     async function commit(
-      next: Partial<Pick<DataState, 'books' | 'shelves' | 'room' | 'covers'>>,
+      next: Partial<Pick<DataState, 'books' | 'shelves' | 'room' | 'covers' | 'lastPublished'>>,
       write: () => Promise<void>,
     ): Promise<boolean> {
-      const { books, shelves, room, covers } = get();
+      const { books, shelves, room, covers, lastPublished } = get();
       set(next);
       try {
         await repo.transact(write);
         return true;
       } catch (err) {
         console.error(err);
-        set({ books, shelves, room, covers, error: SAVE_ERROR });
+        set({ books, shelves, room, covers, lastPublished, error: SAVE_ERROR });
         return false;
       }
     }
@@ -201,14 +206,15 @@ export const createDataStore = () =>
       shelves: [],
       books: [],
       covers: {},
+      lastPublished: {},
       error: null,
 
       clearError: () => set({ error: null }),
 
       async hydrate() {
         try {
-          const { covers, ...data } = await repo.loadAll();
-          set({ ...data, covers: toCoverMap(covers ?? []), loaded: true, error: null });
+          const { covers, lastPublished, ...data } = await repo.loadAll();
+          set({ ...data, covers: toCoverMap(covers ?? []), lastPublished: toLastMap(lastPublished ?? []), loaded: true, error: null });
         } catch (err) {
           console.error(err);
           set({ error: 'Gagal memuat data dari penyimpanan browser. Muat ulang halaman untuk mencoba lagi.' });
@@ -339,14 +345,25 @@ export const createDataStore = () =>
       async importData(text) {
         const data = normaliseImport(parseBackup(text));
         await repo.replaceAll(data);
-        const { covers, ...rest } = data;
-        // A backup without images leaves the saved images alone.
-        set({ ...rest, ...(covers ? { covers: toCoverMap(covers) } : {}), error: null });
+        const { covers, lastPublished, ...rest } = data;
+        // A backup without images (or last published volumes) leaves the saved ones alone.
+        set({
+          ...rest,
+          ...(covers ? { covers: toCoverMap(covers) } : {}),
+          ...(lastPublished ? { lastPublished: toLastMap(lastPublished) } : {}),
+          error: null,
+        });
       },
 
       exportData() {
-        const { room, shelves, books, covers } = get();
-        return toBackup({ room, shelves, books, covers: Object.entries(covers).map(([key, image]) => ({ key, image })) });
+        const { room, shelves, books, covers, lastPublished } = get();
+        return toBackup({
+          room,
+          shelves,
+          books,
+          covers: Object.entries(covers).map(([key, image]) => ({ key, image })),
+          lastPublished: Object.entries(lastPublished).map(([key, volume]) => ({ key, volume })),
+        });
       },
 
       async setCover(key, image) {
@@ -358,6 +375,16 @@ export const createDataStore = () =>
       async removeCover(key) {
         const { [key]: _gone, ...rest } = get().covers;
         await commit({ covers: rest }, () => repo.deleteCover(key));
+      },
+
+      async setLastPublished(key, volume) {
+        const { [key]: _old, ...rest } = get().lastPublished;
+        if (volume === null) {
+          await commit({ lastPublished: rest }, () => repo.deleteLastPublished(key));
+          return;
+        }
+        if (!isLastPublishedVolume(volume)) throw new Error(`Volume terbit harus bilangan bulat 1–${MAX_LAST_PUBLISHED}.`);
+        await commit({ lastPublished: { ...rest, [key]: volume } }, () => repo.saveLastPublished({ key, volume }));
       },
     };
   });

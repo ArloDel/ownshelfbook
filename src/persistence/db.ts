@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { migrateShelfV1 } from '../domain/shelves';
-import type { Book, Cover, Room, Shelf, ShelfV1 } from '../domain/types';
+import type { Book, Cover, LastPublished, Room, Shelf, ShelfV1 } from '../domain/types';
 
 export const DEFAULT_ROOM: Room = { widthCm: 500, depthCm: 400, heightCm: 260 };
 
@@ -14,6 +14,7 @@ export const db = new Dexie('ownshelfbook') as Dexie & {
   shelves: EntityTable<Shelf, 'id'>;
   meta: EntityTable<MetaRow, 'key'>;
   covers: EntityTable<Cover, 'key'>;
+  lastPublished: EntityTable<LastPublished, 'key'>;
 };
 
 const STORES = {
@@ -38,3 +39,6 @@ db.version(2)
 
 // v3: series spine images.
 db.version(3).stores({ ...STORES, covers: 'key' });
+
+// v4: last published volume per series.
+db.version(4).stores({ ...STORES, covers: 'key', lastPublished: 'key' });

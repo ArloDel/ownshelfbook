@@ -1,14 +1,15 @@
-import type { AppData, Book, Cover, Room, Shelf } from '../domain/types';
+import type { AppData, Book, Cover, LastPublished, Room, Shelf } from '../domain/types';
 import { db, DEFAULT_ROOM } from './db';
 
 export async function loadAll(): Promise<AppData> {
-  const [books, shelves, roomRow, covers] = await Promise.all([
+  const [books, shelves, roomRow, covers, lastPublished] = await Promise.all([
     db.books.toArray(),
     db.shelves.toArray(),
     db.meta.get('room'),
     db.covers.toArray(),
+    db.lastPublished.toArray(),
   ]);
-  return { room: (roomRow?.value as Room | undefined) ?? DEFAULT_ROOM, shelves, books, covers };
+  return { room: (roomRow?.value as Room | undefined) ?? DEFAULT_ROOM, shelves, books, covers, lastPublished };
 }
 
 export async function saveBooks(books: Book[]): Promise<void> {
@@ -39,9 +40,17 @@ export async function deleteCover(key: string): Promise<void> {
   await db.covers.delete(key);
 }
 
-/** Replace everything; the images are replaced only when `d.covers` is given. */
+export async function saveLastPublished(l: LastPublished): Promise<void> {
+  await db.lastPublished.put(l);
+}
+
+export async function deleteLastPublished(key: string): Promise<void> {
+  await db.lastPublished.delete(key);
+}
+
+/** Replace everything; images and last published volumes are replaced only when given. */
 export async function replaceAll(d: AppData): Promise<void> {
-  await db.transaction('rw', [db.books, db.shelves, db.meta, db.covers], async () => {
+  await db.transaction('rw', [db.books, db.shelves, db.meta, db.covers, db.lastPublished], async () => {
     await Promise.all([db.books.clear(), db.shelves.clear(), db.meta.clear()]);
     await db.books.bulkPut(d.books);
     await db.shelves.bulkPut(d.shelves);
@@ -49,6 +58,10 @@ export async function replaceAll(d: AppData): Promise<void> {
     if (d.covers !== undefined) {
       await db.covers.clear();
       await db.covers.bulkPut(d.covers);
+    }
+    if (d.lastPublished !== undefined) {
+      await db.lastPublished.clear();
+      await db.lastPublished.bulkPut(d.lastPublished);
     }
   });
 }
@@ -63,5 +76,5 @@ export async function requestPersistentStorage(): Promise<boolean> {
 
 /** Run several writes as one IndexedDB transaction: all succeed or none do. */
 export async function transact(fn: () => Promise<void>): Promise<void> {
-  await db.transaction('rw', [db.books, db.shelves, db.meta, db.covers], fn);
+  await db.transaction('rw', [db.books, db.shelves, db.meta, db.covers, db.lastPublished], fn);
 }

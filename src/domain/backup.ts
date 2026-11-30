@@ -1,12 +1,24 @@
 import { migrateShelfV1 } from './shelves';
-import type { AppData, Book, Cover, Room, Shelf, ShelfV1 } from './types';
+import type { AppData, Book, Cover, LastPublished, Room, Shelf, ShelfV1 } from './types';
 
 export const BACKUP_VERSION = 3;
 /** Longest image (characters of its data URL) a backup may carry, ~220 KB: stops large photos coming in. */
 export const MAX_COVER_CHARS = 300_000;
+/** Highest volume a series can be marked as published up to. */
+export const MAX_LAST_PUBLISHED = 9999;
+
+export const isLastPublishedVolume = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_LAST_PUBLISHED;
 
 export function toBackup(d: AppData): string {
-  const body = { version: BACKUP_VERSION, room: d.room, shelves: d.shelves, books: d.books, ...(d.covers ? { covers: d.covers } : {}) };
+  const body = {
+    version: BACKUP_VERSION,
+    room: d.room,
+    shelves: d.shelves,
+    books: d.books,
+    ...(d.covers ? { covers: d.covers } : {}),
+    ...(d.lastPublished ? { lastPublished: d.lastPublished } : {}),
+  };
   return JSON.stringify(body, null, 2);
 }
 
@@ -87,6 +99,11 @@ function checkCover(c: unknown, i: number): Cover {
   return { key: c.key as string, image: c.image as string };
 }
 
+function checkLastPublished(l: unknown, i: number): LastPublished {
+  if (!isObj(l) || !isStr(l.key) || !isLastPublishedVolume(l.volume)) fail(`volume terbit ke-${i + 1}`);
+  return { key: l.key as string, volume: l.volume as number };
+}
+
 export function parseBackup(text: string): AppData {
   let raw: unknown;
   try {
@@ -98,12 +115,14 @@ export function parseBackup(text: string): AppData {
   const version = raw.version;
   if (version !== 1 && version !== 2 && version !== BACKUP_VERSION) fail(`versi ${String(version)} tidak didukung`);
   if (raw.covers !== undefined && !Array.isArray(raw.covers)) fail('daftar gambar');
+  if (raw.lastPublished !== undefined && !Array.isArray(raw.lastPublished)) fail('daftar volume terbit');
   if (!Array.isArray(raw.shelves) || !Array.isArray(raw.books)) fail('daftar rak/buku tidak ada');
   return {
     room: checkRoom(raw.room),
     shelves: raw.shelves.map((sh, i) => checkShelf(sh, i, version as number)),
     books: raw.books.map(checkBook),
     ...(Array.isArray(raw.covers) ? { covers: raw.covers.map(checkCover) } : {}),
+    ...(Array.isArray(raw.lastPublished) ? { lastPublished: raw.lastPublished.map(checkLastPublished) } : {}),
   };
 }
 

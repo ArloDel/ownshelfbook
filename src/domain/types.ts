@@ -69,10 +69,18 @@ export interface Cover {
   image: string;
 }
 
+/** The last volume of a series that has come out, so volumes not bought yet show as missing. */
+export interface LastPublished {
+  key: string;
+  volume: number;
+}
+
 export interface AppData {
   room: Room;
   shelves: Shelf[];
   books: Book[];
   /** Missing when a backup carries no images: the images already saved stay. */
   covers?: Cover[];
+  /** Missing when a backup carries none: the ones already saved stay. */
+  lastPublished?: LastPublished[];
 }
