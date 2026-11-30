@@ -161,17 +161,27 @@ describe('book sides in view', () => {
     return { placed: placedBookBoxes(books, [shelf]), naruto, bleach };
   };
 
-  test('only open sides are drawn; a series with a front cover gets its picture, others a plain cover', () => {
-    const { placed } = twoSlots();
-    const { plain, covered } = splitSides(placed, { Naruto: 'data:image/webp;base64,F' });
-    expect(covered.get('Naruto')!.map((p) => p.book.volume)).toEqual([3]);
+  test('only open sides are drawn; a book with its own front cover shows it, others a plain cover', () => {
+    const { placed, naruto, bleach } = twoSlots();
+    const fronts = { [naruto[2].id]: 'data:image/webp;base64,N3', [bleach[0].id]: 'data:image/webp;base64,B1' };
+    const { plain, covered } = splitSides(placed, fronts);
+    // Bleach 1 has a cover but stands inside the row: its side is hidden.
+    expect([...covered.keys()]).toEqual([naruto[2].id]);
+    expect(covered.get(naruto[2].id)!.book.volume).toBe(3);
     expect(plain.map((p) => `${p.book.series} ${p.book.volume}`)).toEqual(['Bleach 2']);
+  });
+
+  test('a volume without its own front cover is plain, even when another volume of the series has one', () => {
+    const { placed, naruto } = twoSlots();
+    const { plain, covered } = splitSides(placed, { [naruto[0].id]: 'data:image/webp;base64,N1' });
+    expect(covered.size).toBe(0);
+    expect(plain.map((p) => `${p.book.series} ${p.book.volume}`)).toEqual(['Naruto 3', 'Bleach 2']);
   });
 
   test('a highlighted book shows a plain cover so its highlight stays visible', () => {
     const { placed, naruto } = twoSlots();
-    const { plain, covered } = splitSides(placed, { Naruto: 'data:image/webp;base64,F' }, naruto[2].id);
-    expect(covered.has('Naruto')).toBe(false);
+    const { plain, covered } = splitSides(placed, { [naruto[2].id]: 'data:image/webp;base64,F' }, naruto[2].id);
+    expect(covered.size).toBe(0);
     expect(plain.map((p) => p.book.volume)).toContain(3);
   });
 
