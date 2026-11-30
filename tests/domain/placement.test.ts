@@ -13,10 +13,12 @@ import {
   placeBooks,
   returnBooksOutside,
   slotUsage,
+  sortLayer,
   unplaceBooks,
 } from '../../src/domain/placement';
 import { createShelf, setColumnCount, setRowCount } from '../../src/domain/shelves';
-import type { Book } from '../../src/domain/types';
+import type { Book, Layer } from '../../src/domain/types';
+import { bookLabel } from '../../src/ui/common/labels';
 
 const komik = (n: number) => Array.from({ length: n }, (_, i) => createBook({ title: 'K', type: 'komik', volume: i + 1 }));
 const shelf = createShelf('kubus', 'K');
@@ -284,5 +286,47 @@ describe('flowRight', () => {
     expect(r.books).toBe(books);
     expect(hasSlotRight(shelf, last)).toBe(false);
     expect(hasSlotRight(shelf, slotA)).toBe(true);
+  });
+});
+
+describe('sortLayer', () => {
+  const shelf = createShelf('kubus', 'K');
+  const slot = { shelfId: shelf.id, row: 0, col: 0 };
+  const b = (title: string, extra: Partial<Parameters<typeof createBook>[0]> = {}) => createBook({ title, type: 'komik', ...extra });
+  const titles = (books: Book[], layer: Layer = 'depan') => booksInSlot(books, slot, layer).map((x) => bookLabel(x));
+
+  test('by series then volume; books without a series go by title among them', () => {
+    const list = [b('Naruto', { series: 'Naruto', volume: 10 }), b('Bleach', { series: 'Bleach', volume: 2 }), b('Naruto', { series: 'Naruto', volume: 2 }), b('Akira')];
+    const books = placeBooks(list, list.map((x) => x.id), slot);
+    expect(titles(sortLayer(books, slot, 'depan', 'seri'))).toEqual(['Akira', 'Bleach 2', 'Naruto 2', 'Naruto 10']);
+  });
+
+  test('by title, then volume', () => {
+    const list = [b('Zorro'), b('Naruto', { series: 'Naruto', volume: 3 }), b('Naruto', { series: 'Naruto', volume: 1 }), b('Akira')];
+    const books = placeBooks(list, list.map((x) => x.id), slot);
+    expect(titles(sortLayer(books, slot, 'depan', 'judul'))).toEqual(['Akira', 'Naruto 1', 'Naruto 3', 'Zorro']);
+  });
+
+  test('by author, books without an author last, then by series and volume', () => {
+    const list = [b('C'), b('B', { author: 'Toriyama' }), b('A', { author: 'Kishimoto', series: 'A', volume: 2 }), b('A', { author: 'Kishimoto', series: 'A', volume: 1 })];
+    const books = placeBooks(list, list.map((x) => x.id), slot);
+    expect(titles(sortLayer(books, slot, 'depan', 'penulis'))).toEqual(['A 1', 'A 2', 'B', 'C']);
+  });
+
+  test('only the chosen layer of the slot changes', () => {
+    const front = [b('Z'), b('A')];
+    const back = [b('Y'), b('B')];
+    let books = placeBooks([...front, ...back], front.map((x) => x.id), slot);
+    books = placeBooks(books, back.map((x) => x.id), slot, 'belakang');
+    const sorted = sortLayer(books, slot, 'depan', 'judul');
+    expect(titles(sorted)).toEqual(['A', 'Z']);
+    expect(titles(sorted, 'belakang')).toEqual(['Y', 'B']);
+  });
+
+  test('an already sorted layer keeps every book object as it was', () => {
+    const list = [b('A'), b('B')];
+    const books = placeBooks(list, list.map((x) => x.id), slot);
+    const sorted = sortLayer(books, slot, 'depan', 'judul');
+    expect(sorted.every((x, i) => x === books[i])).toBe(true);
   });
 });
