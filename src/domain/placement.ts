@@ -1,3 +1,4 @@
+import { seriesKey } from './covers';
 import { canDoubleStack, columnCount, riserOf, slotRect } from './shelves';
 import type { Book, Layer, Placement, Shelf, SlotRef } from './types';
 
@@ -176,4 +177,28 @@ export function flowRight(books: Book[], ids: string[], shelf: Shelf, slot: Slot
     result = { books: step.books, placed: [...result.placed, ...step.placed], rest: step.rest };
   }
   return result;
+}
+
+export type SortBy = 'seri' | 'judul' | 'penulis';
+
+const text = (a: string, b: string) => a.localeCompare(b, 'id', { sensitivity: 'base' });
+const bySeries = (a: Book, b: Book) => text(seriesKey(a), seriesKey(b)) || (a.volume ?? 0) - (b.volume ?? 0) || text(a.title, b.title);
+const COMPARE: Record<SortBy, (a: Book, b: Book) => number> = {
+  seri: bySeries,
+  judul: (a, b) => text(a.title, b.title) || (a.volume ?? 0) - (b.volume ?? 0),
+  // Books without an author go last.
+  penulis: (a, b) => (a.author ? 0 : 1) - (b.author ? 0 : 1) || text(a.author ?? '', b.author ?? '') || bySeries(a, b),
+};
+
+/** Re-order one layer of a slot. Books whose place does not change keep their object. */
+export function sortLayer(books: Book[], slot: SlotRef, layer: Layer, by: SortBy): Book[] {
+  const order = new Map(
+    booksInSlot(books, slot, layer)
+      .sort(COMPARE[by])
+      .map((b, i) => [b.id, i]),
+  );
+  return books.map((b) => {
+    const i = order.get(b.id);
+    return i === undefined || b.placement!.order === i ? b : { ...b, placement: { ...b.placement!, order: i } };
+  });
 }
