@@ -45,6 +45,8 @@ export function SlotSuggestions({ ids }: { ids: string[] }) {
             key={`${s.shelfId}|${s.row}|${s.col}|${s.layer}`}
             variant="outline"
             size="sm"
+            // One per line, wrapping inside the narrow sheet instead of spilling out of it.
+            className="h-auto min-h-7 w-full justify-between py-1 text-left whitespace-normal"
             disabled={busy}
             aria-label={`Taruh di ${label(s)}`}
             onClick={() => void place(s)}
