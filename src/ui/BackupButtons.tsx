@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { backupFileName } from '../domain/backup';
+import { csvFileName, toCsv } from '../domain/csv';
 import { useDataStore } from '../store/dataStore';
 import { ConfirmDialog } from './common/ConfirmDialog';
 import { downloadBlob } from './common/download';
@@ -13,6 +14,11 @@ export function BackupButtons() {
 
   function exportFile() {
     downloadBlob(new Blob([useDataStore.getState().exportData()], { type: 'application/json' }), backupFileName(new Date()));
+  }
+
+  function exportCsv() {
+    const { books, shelves } = useDataStore.getState();
+    downloadBlob(new Blob([toCsv(books, shelves)], { type: 'text/csv;charset=utf-8' }), csvFileName(new Date()));
   }
 
   async function onFile(file: File | undefined) {
@@ -40,6 +46,9 @@ export function BackupButtons() {
     <div className="row backup">
       <Button variant="ghost" className="font-normal text-muted-foreground" onClick={exportFile} title="Unduh semua data sebagai file JSON">
         Ekspor
+      </Button>
+      <Button variant="ghost" className="font-normal text-muted-foreground" onClick={exportCsv} title="Unduh daftar koleksi untuk spreadsheet">
+        Ekspor CSV
       </Button>
       <Button
         variant="ghost"
