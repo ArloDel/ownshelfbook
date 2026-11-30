@@ -231,3 +231,43 @@ describe('when the back layer is full', () => {
     expect(within(within(region()).getByRole('region', { name: 'Sisa buku' })).queryByRole('button', { name: /Ke / })).not.toBeInTheDocument();
   });
 });
+
+describe('Rapikan', () => {
+  async function messy() {
+    const id = await useDataStore.getState().addShelf('kubus');
+    const s = useDataStore.getState();
+    const books = [
+      ...(await s.addSeries({ series: 'Naruto', type: 'komik', from: 3, to: 3 })),
+      await s.addBook({ title: 'Akira', type: 'komik', author: 'Otomo' }),
+      ...(await s.addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 1 })),
+    ];
+    await s.placeBooks(books.map((b) => b.id), { shelfId: id, row: 0, col: 0 }, 'depan');
+    useUiStore.setState({ mode: 'isi', selectedSlot: { shelfId: id, row: 0, col: 0 }, selectedShelfId: id, slotLayer: 'depan' });
+    const user = userEvent.setup();
+    render(<SlotPanel />);
+    return { user };
+  }
+  const names = () => within(slot()).getAllByRole('checkbox', { name: /^Pilih (?!semua )/ }).map((c) => c.getAttribute('aria-label')!.replace('Pilih ', ''));
+
+  test('sorts the shown layer by series and volume, and saves it', async () => {
+    const { user } = await messy();
+    expect(names()).toEqual(['Naruto 3', 'Akira', 'Naruto 1']);
+    await user.click(within(slot()).getByRole('button', { name: 'Rapikan menurut seri' }));
+    await waitFor(() => expect(names()).toEqual(['Akira', 'Naruto 1', 'Naruto 3']));
+  });
+
+  test('sorts by author: books without an author go last', async () => {
+    const { user } = await messy();
+    await user.click(within(slot()).getByRole('button', { name: 'Rapikan menurut penulis' }));
+    await waitFor(() => expect(names()).toEqual(['Akira', 'Naruto 1', 'Naruto 3']));
+  });
+
+  test('a layer with one book has nothing to sort', async () => {
+    const id = await useDataStore.getState().addShelf('kubus');
+    const b = await useDataStore.getState().addBook({ title: 'Akira', type: 'komik' });
+    await useDataStore.getState().placeBooks([b.id], { shelfId: id, row: 0, col: 0 }, 'depan');
+    useUiStore.setState({ mode: 'isi', selectedSlot: { shelfId: id, row: 0, col: 0 }, selectedShelfId: id, slotLayer: 'depan' });
+    render(<SlotPanel />);
+    expect(within(slot()).queryByRole('button', { name: /Rapikan/ })).not.toBeInTheDocument();
+  });
+});
