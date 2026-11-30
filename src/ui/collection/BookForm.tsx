@@ -113,9 +113,10 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
   /** The book is saved by now; a cover that will not load (offline, blocked) is skipped, not an error. */
   async function saveFoundCover(url: string, key: string) {
     try {
-      const { books, setCover } = useDataStore.getState();
+      const { books, setCover, setFront } = useDataStore.getState();
       const { spine, front } = await coverFromUrl(url, seriesSpineRatio(books, key));
-      await setCover(key, spine, front);
+      await setCover(key, spine);
+      await setFront(key, front);
     } catch (err) {
       console.error(err);
     }

@@ -171,7 +171,8 @@ function SpineImageDialog({ name, onClose }: { name: string; onClose(): void }) 
               if (!preview) return;
               setSaving(true);
               try {
-                await setCover(name, preview, front ?? undefined);
+                await setCover(name, preview);
+                if (front) await useDataStore.getState().setFront(name, front);
                 onClose();
               } catch (err) {
                 setError((err as Error).message);

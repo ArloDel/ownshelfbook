@@ -89,7 +89,8 @@ test('the same picture also becomes the front cover, previewed and saved with th
 });
 
 test('a saved front cover shows when the dialog opens again', async () => {
-  await useDataStore.getState().setCover('Naruto', 'data:image/webp;base64,OLD', 'data:image/webp;base64,OLDFRONT');
+  await useDataStore.getState().setCover('Naruto', 'data:image/webp;base64,OLD');
+  await useDataStore.getState().setFront('Naruto', 'data:image/webp;base64,OLDFRONT');
   const { dialog } = await openDialog();
   expect(within(dialog).getByAltText('Pratinjau sampul')).toHaveAttribute('src', 'data:image/webp;base64,OLDFRONT');
 });

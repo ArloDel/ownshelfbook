@@ -96,9 +96,18 @@ function checkBook(b: unknown, i: number): Book {
 const isInlineImage = (v: unknown): v is string => isStr(v) && v.startsWith('data:image/') && v.length <= MAX_COVER_CHARS;
 
 function checkCover(c: unknown, i: number): Cover {
-  const ok = isObj(c) && isStr(c.key) && isInlineImage(c.image) && (c.front === undefined || isInlineImage(c.front));
+  const ok =
+    isObj(c) &&
+    isStr(c.key) &&
+    (c.image !== undefined || c.front !== undefined) &&
+    (c.image === undefined || isInlineImage(c.image)) &&
+    (c.front === undefined || isInlineImage(c.front));
   if (!ok) fail(`gambar ke-${i + 1}`);
-  return { key: c.key as string, image: c.image as string, ...(c.front !== undefined ? { front: c.front as string } : {}) };
+  return {
+    key: c.key as string,
+    ...(c.image !== undefined ? { image: c.image as string } : {}),
+    ...(c.front !== undefined ? { front: c.front as string } : {}),
+  };
 }
 
 function checkLastPublished(l: unknown, i: number): LastPublished {

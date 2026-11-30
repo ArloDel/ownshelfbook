@@ -68,8 +68,9 @@ export interface Room {
 /** A series spine image, stored as a data URL. `key` is the series (or the title of a book without one). */
 export interface Cover {
   key: string;
-  image: string;
-  /** Front cover, shown on the side of the last book in a row. Missing on older data. */
+  /** Spine image. A series may have only a front cover. */
+  image?: string;
+  /** Front cover, shown on the side of the last book in a row; its own picture, apart from the spine. */
   front?: string;
 }
 
