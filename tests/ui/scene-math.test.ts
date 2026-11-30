@@ -188,3 +188,10 @@ describe('book sides in view', () => {
     }
   });
 });
+
+import { sideLabel } from '../../src/ui/scene/covers3d';
+
+test('a plain cover carries the series (or title) and the volume', () => {
+  expect(sideLabel(createBook({ title: 'Naruto', series: 'Naruto', volume: 12, type: 'komik' }))).toEqual({ title: 'Naruto', volume: 'Vol. 12' });
+  expect(sideLabel(createBook({ title: 'Laskar Pelangi', type: 'buku' }))).toEqual({ title: 'Laskar Pelangi' });
+});
