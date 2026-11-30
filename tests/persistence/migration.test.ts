@@ -41,3 +41,20 @@ test('a v2 database opens as v3 with its shelves and books intact', async () => 
   expect(data.books).toEqual([book]);
   expect(data.covers).toEqual([]);
 });
+
+test('a v4 database drops front covers kept per series and keeps the spine images', async () => {
+  await db.delete();
+  db.close();
+  const old = new Dexie('ownshelfbook');
+  old.version(4).stores({ books: 'id, series, placement.shelfId', shelves: 'id', meta: 'key', covers: 'key', lastPublished: 'key' });
+  await old.table('covers').bulkPut([
+    { key: 'Naruto', image: 'data:image/webp;base64,AAA', front: 'data:image/webp;base64,BBB' },
+    { key: 'Bleach', front: 'data:image/webp;base64,CCC' },
+  ]);
+  old.close();
+
+  await db.open();
+  const data = await loadAll();
+  expect(data.covers).toEqual([{ key: 'Naruto', image: 'data:image/webp;base64,AAA' }]);
+  expect(data.fronts).toEqual([]);
+});

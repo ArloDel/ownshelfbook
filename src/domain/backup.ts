@@ -1,5 +1,5 @@
 import { migrateShelfV1 } from './shelves';
-import type { AppData, Book, Cover, LastPublished, Room, Shelf, ShelfV1 } from './types';
+import type { AppData, Book, BookFront, Cover, LastPublished, Room, Shelf, ShelfV1 } from './types';
 
 export const BACKUP_VERSION = 3;
 /** Longest image (characters of its data URL) a backup may carry, ~220 KB: stops large photos coming in. */
@@ -17,6 +17,7 @@ export function toBackup(d: AppData): string {
     shelves: d.shelves,
     books: d.books,
     ...(d.covers ? { covers: d.covers } : {}),
+    ...(d.fronts ? { fronts: d.fronts } : {}),
     ...(d.lastPublished ? { lastPublished: d.lastPublished } : {}),
   };
   return JSON.stringify(body, null, 2);
@@ -95,7 +96,11 @@ function checkBook(b: unknown, i: number): Book {
 
 const isInlineImage = (v: unknown): v is string => isStr(v) && v.startsWith('data:image/') && v.length <= MAX_COVER_CHARS;
 
-function checkCover(c: unknown, i: number): Cover {
+/**
+ * A series spine image. Files from before front covers moved to each book may carry a `front`
+ * per series, even without a spine image: that front cover is dropped (null for a row with nothing left).
+ */
+function checkCover(c: unknown, i: number): Cover | null {
   const ok =
     isObj(c) &&
     isStr(c.key) &&
@@ -103,11 +108,12 @@ function checkCover(c: unknown, i: number): Cover {
     (c.image === undefined || isInlineImage(c.image)) &&
     (c.front === undefined || isInlineImage(c.front));
   if (!ok) fail(`gambar ke-${i + 1}`);
-  return {
-    key: c.key as string,
-    ...(c.image !== undefined ? { image: c.image as string } : {}),
-    ...(c.front !== undefined ? { front: c.front as string } : {}),
-  };
+  return c.image === undefined ? null : { key: c.key as string, image: c.image as string };
+}
+
+function checkFront(f: unknown, i: number): BookFront {
+  if (!isObj(f) || !isStr(f.bookId) || !isInlineImage(f.image)) fail(`sampul ke-${i + 1}`);
+  return { bookId: f.bookId as string, image: f.image as string };
 }
 
 function checkLastPublished(l: unknown, i: number): LastPublished {
@@ -127,12 +133,14 @@ export function parseBackup(text: string): AppData {
   if (version !== 1 && version !== 2 && version !== BACKUP_VERSION) fail(`versi ${String(version)} tidak didukung`);
   if (raw.covers !== undefined && !Array.isArray(raw.covers)) fail('daftar gambar');
   if (raw.lastPublished !== undefined && !Array.isArray(raw.lastPublished)) fail('daftar volume terbit');
+  if (raw.fronts !== undefined && !Array.isArray(raw.fronts)) fail('daftar sampul');
   if (!Array.isArray(raw.shelves) || !Array.isArray(raw.books)) fail('daftar rak/buku tidak ada');
   return {
     room: checkRoom(raw.room),
     shelves: raw.shelves.map((sh, i) => checkShelf(sh, i, version as number)),
     books: raw.books.map(checkBook),
-    ...(Array.isArray(raw.covers) ? { covers: raw.covers.map(checkCover) } : {}),
+    ...(Array.isArray(raw.covers) ? { covers: raw.covers.map(checkCover).filter((c): c is Cover => c !== null) } : {}),
+    ...(Array.isArray(raw.fronts) ? { fronts: raw.fronts.map(checkFront) } : {}),
     ...(Array.isArray(raw.lastPublished) ? { lastPublished: raw.lastPublished.map(checkLastPublished) } : {}),
   };
 }

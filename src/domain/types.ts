@@ -68,10 +68,13 @@ export interface Room {
 /** A series spine image, stored as a data URL. `key` is the series (or the title of a book without one). */
 export interface Cover {
   key: string;
-  /** Spine image. A series may have only a front cover. */
-  image?: string;
-  /** Front cover, shown on the side of the last book in a row; its own picture, apart from the spine. */
-  front?: string;
+  image: string;
+}
+
+/** One book's own front cover, shown on its side when it stands last in a row. */
+export interface BookFront {
+  bookId: string;
+  image: string;
 }
 
 /** The last volume of a series that has come out, so volumes not bought yet show as missing. */
@@ -86,6 +89,8 @@ export interface AppData {
   books: Book[];
   /** Missing when a backup carries no images: the images already saved stay. */
   covers?: Cover[];
+  /** Front covers per book. Missing when a backup carries none: the ones already saved stay. */
+  fronts?: BookFront[];
   /** Missing when a backup carries none: the ones already saved stay. */
   lastPublished?: LastPublished[];
 }

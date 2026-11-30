@@ -9,7 +9,7 @@ beforeEach(async () => {
 });
 
 test('fresh db loads defaults', async () => {
-  expect(await loadAll()).toEqual({ room: DEFAULT_ROOM, shelves: [], books: [], covers: [], lastPublished: [] });
+  expect(await loadAll()).toEqual({ room: DEFAULT_ROOM, shelves: [], books: [], covers: [], fronts: [], lastPublished: [] });
 });
 
 test('saves and loads books, shelves and room', async () => {
@@ -37,5 +37,5 @@ test('replaceAll replaces everything', async () => {
   await saveShelves([createShelf('kubus', 'Old')]);
   const fresh = { room: DEFAULT_ROOM, shelves: [createShelf('rendah', 'New')], books: [createBook({ title: 'New', type: 'buku' })] };
   await replaceAll(fresh);
-  expect(await loadAll()).toEqual({ ...fresh, covers: [], lastPublished: [] });
+  expect(await loadAll()).toEqual({ ...fresh, covers: [], fronts: [], lastPublished: [] });
 });

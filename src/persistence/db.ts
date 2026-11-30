@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { migrateShelfV1 } from '../domain/shelves';
-import type { Book, Cover, LastPublished, Room, Shelf, ShelfV1 } from '../domain/types';
+import type { Book, BookFront, Cover, LastPublished, Room, Shelf, ShelfV1 } from '../domain/types';
 
 export const DEFAULT_ROOM: Room = { widthCm: 500, depthCm: 400, heightCm: 260 };
 
@@ -15,6 +15,7 @@ export const db = new Dexie('ownshelfbook') as Dexie & {
   meta: EntityTable<MetaRow, 'key'>;
   covers: EntityTable<Cover, 'key'>;
   lastPublished: EntityTable<LastPublished, 'key'>;
+  fronts: EntityTable<BookFront, 'bookId'>;
 };
 
 const STORES = {
@@ -42,3 +43,15 @@ db.version(3).stores({ ...STORES, covers: 'key' });
 
 // v4: last published volume per series.
 db.version(4).stores({ ...STORES, covers: 'key', lastPublished: 'key' });
+
+// v5: front covers belong to each book. A front cover kept per series is dropped, and so is a
+// series row that held nothing else.
+db.version(5)
+  .stores({ ...STORES, covers: 'key', lastPublished: 'key', fronts: 'bookId' })
+  .upgrade(async (tx) => {
+    const covers = tx.table('covers');
+    await covers.toCollection().modify((c: Partial<Cover> & { front?: string }) => {
+      delete c.front;
+    });
+    await covers.filter((c: Partial<Cover>) => !c.image).delete();
+  });

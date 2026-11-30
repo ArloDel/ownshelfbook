@@ -26,7 +26,7 @@ import {
   MAX_ROWS_COLS,
   minInnerWidth,
 } from '../domain/shelves';
-import type { AppData, Book, Cover, LastPublished, Layer, Room, Shelf, ShelfModel, SlotRef } from '../domain/types';
+import type { AppData, Book, BookFront, Cover, LastPublished, Layer, Room, Shelf, ShelfModel, SlotRef } from '../domain/types';
 import { DEFAULT_ROOM } from '../persistence/db';
 import * as repo from '../persistence/repo';
 
@@ -39,7 +39,7 @@ export interface DataState {
   books: Book[];
   /** Series spine images by series key (`series ?? title`), as data URLs. */
   covers: Record<string, string>;
-  /** Series front covers by series key, as data URLs. */
+  /** Front covers by book id, as data URLs: every volume has its own. */
   fronts: Record<string, string>;
   /** Last published volume by series key. */
   lastPublished: Record<string, number>;
@@ -73,12 +73,10 @@ export interface DataState {
   setRoom(room: Room): Promise<void>;
   importData(text: string): Promise<void>;
   exportData(): string;
-  /** Save a series' spine image; its front cover is left as it is. */
   setCover(key: string, image: string): Promise<void>;
-  /** Remove a series' spine image; its front cover stays. */
   removeCover(key: string): Promise<void>;
-  /** Save a series' front cover, or remove it with null; the spine image is left as it is. */
-  setFront(key: string, front: string | null): Promise<void>;
+  /** Save one book's front cover, or remove it with null. */
+  setFront(bookId: string, image: string | null): Promise<void>;
   /** Mark the last published volume of a series; null clears it. */
   setLastPublished(key: string, volume: number | null): Promise<void>;
 }
@@ -161,7 +159,10 @@ function normaliseImport(d: AppData): AppData {
       p.col < s.colWidthsCm[p.row].length;
     return valid ? b : { ...b, placement: null };
   });
-  return { room, shelves, books: normalizeOrders(books), covers: d.covers, lastPublished: d.lastPublished };
+  // A front cover only comes in with its book.
+  const ids = new Set(books.map((b) => b.id));
+  const fronts = d.fronts?.filter((f) => ids.has(f.bookId));
+  return { room, shelves, books: normalizeOrders(books), covers: d.covers, fronts, lastPublished: d.lastPublished };
 }
 
 function nextShelfName(shelves: Shelf[]): string {
@@ -171,8 +172,7 @@ function nextShelfName(shelves: Shelf[]): string {
 
 const toCoverMap = (list: Cover[]): Record<string, string> =>
   Object.fromEntries(list.flatMap((c) => (c.image ? [[c.key, c.image]] : [])));
-const toFrontMap = (list: Cover[]): Record<string, string> =>
-  Object.fromEntries(list.flatMap((c) => (c.front ? [[c.key, c.front]] : [])));
+const toFrontMap = (list: BookFront[]): Record<string, string> => Object.fromEntries(list.map((f) => [f.bookId, f.image]));
 const toLastMap = (list: LastPublished[]): Record<string, number> => Object.fromEntries(list.map((l) => [l.key, l.volume]));
 
 const SAVE_ERROR = 'Perubahan gagal disimpan ke penyimpanan browser dan dibatalkan. Coba lagi, atau ekspor cadangan.';
@@ -211,24 +211,12 @@ export const createDataStore = () =>
       await commit({ books: next }, () => repo.saveBooks(changed));
     }
 
-    /** Store one series' spine image and front cover; null leaves that picture out, and no picture at all drops the row. */
-    async function savePictures(key: string, image: string | null, front: string | null) {
-      // Never keep an image a backup could not carry back in: that export would be refused on restore.
-      if ((image?.length ?? 0) > MAX_COVER_CHARS || (front?.length ?? 0) > MAX_COVER_CHARS) {
-        throw new Error('Gambar terlalu besar untuk disimpan. Pilih gambar lain.');
-      }
-      const { [key]: _spine, ...covers } = get().covers;
-      const { [key]: _front, ...fronts } = get().fronts;
-      if (image) covers[key] = image;
-      if (front) fronts[key] = front;
-      await commit({ covers, fronts }, () =>
-        image || front
-          ? repo.saveCover({ key, ...(image ? { image } : {}), ...(front ? { front } : {}) })
-          : repo.deleteCover(key),
-      );
+    /** Never keep an image a backup could not carry back in: that export would be refused on restore. */
+    function checkImageSize(image: string) {
+      if (image.length > MAX_COVER_CHARS) throw new Error('Gambar terlalu besar untuk disimpan. Pilih gambar lain.');
     }
 
-    const replaceShelf =(shelf: Shelf) => get().shelves.map((s) => (s.id === shelf.id ? shelf : s));
+    const replaceShelf = (shelf: Shelf) => get().shelves.map((s) => (s.id === shelf.id ? shelf : s));
 
     return {
       loaded: false,
@@ -244,8 +232,8 @@ export const createDataStore = () =>
 
       async hydrate() {
         try {
-          const { covers, lastPublished, ...data } = await repo.loadAll();
-          set({ ...data, covers: toCoverMap(covers ?? []), fronts: toFrontMap(covers ?? []), lastPublished: toLastMap(lastPublished ?? []), loaded: true, error: null });
+          const { covers, fronts, lastPublished, ...data } = await repo.loadAll();
+          set({ ...data, covers: toCoverMap(covers ?? []), fronts: toFrontMap(fronts ?? []), lastPublished: toLastMap(lastPublished ?? []), loaded: true, error: null });
         } catch (err) {
           console.error(err);
           set({ error: 'Gagal memuat data dari penyimpanan browser. Muat ulang halaman untuk mencoba lagi.' });
@@ -276,8 +264,11 @@ export const createDataStore = () =>
         const before = get().books;
         const next = normalizeOrders(before.filter((b) => !gone.has(b.id)));
         const changed = changedBooks(before, next);
-        await commit({ books: next }, async () => {
+        // A deleted book takes its front cover with it.
+        const fronts = Object.fromEntries(Object.entries(get().fronts).filter(([id]) => !gone.has(id)));
+        await commit({ books: next, fronts }, async () => {
           await repo.deleteBooks(ids);
+          await repo.deleteFronts(ids);
           await repo.saveBooks(changed);
         });
       },
@@ -380,11 +371,12 @@ export const createDataStore = () =>
       async importData(text) {
         const data = normaliseImport(parseBackup(text));
         await repo.replaceAll(data);
-        const { covers, lastPublished, ...rest } = data;
+        const { covers, fronts, lastPublished, ...rest } = data;
         // A backup without images (or last published volumes) leaves the saved ones alone.
         set({
           ...rest,
-          ...(covers ? { covers: toCoverMap(covers), fronts: toFrontMap(covers) } : {}),
+          ...(covers ? { covers: toCoverMap(covers) } : {}),
+          ...(fronts ? { fronts: toFrontMap(fronts) } : {}),
           ...(lastPublished ? { lastPublished: toLastMap(lastPublished) } : {}),
           error: null,
         });
@@ -396,25 +388,30 @@ export const createDataStore = () =>
           room,
           shelves,
           books,
-          covers: [...new Set([...Object.keys(covers), ...Object.keys(fronts)])].map((key) => ({
-            key,
-            ...(covers[key] ? { image: covers[key] } : {}),
-            ...(fronts[key] ? { front: fronts[key] } : {}),
-          })),
+          covers: Object.entries(covers).map(([key, image]) => ({ key, image })),
+          fronts: Object.entries(fronts).map(([bookId, image]) => ({ bookId, image })),
           lastPublished: Object.entries(lastPublished).map(([key, volume]) => ({ key, volume })),
         });
       },
 
       async setCover(key, image) {
-        await savePictures(key, image, get().fronts[key] ?? null);
+        checkImageSize(image);
+        await commit({ covers: { ...get().covers, [key]: image } }, () => repo.saveCover({ key, image }));
       },
 
       async removeCover(key) {
-        await savePictures(key, null, get().fronts[key] ?? null);
+        const { [key]: _gone, ...rest } = get().covers;
+        await commit({ covers: rest }, () => repo.deleteCover(key));
       },
 
-      async setFront(key, front) {
-        await savePictures(key, get().covers[key] ?? null, front);
+      async setFront(bookId, image) {
+        const { [bookId]: _old, ...rest } = get().fronts;
+        if (image === null) {
+          await commit({ fronts: rest }, () => repo.deleteFronts([bookId]));
+          return;
+        }
+        checkImageSize(image);
+        await commit({ fronts: { ...rest, [bookId]: image } }, () => repo.saveFront({ bookId, image }));
       },
 
       async setLastPublished(key, volume) {

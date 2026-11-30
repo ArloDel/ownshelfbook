@@ -1,15 +1,16 @@
-import type { AppData, Book, Cover, LastPublished, Room, Shelf } from '../domain/types';
+import type { AppData, Book, BookFront, Cover, LastPublished, Room, Shelf } from '../domain/types';
 import { db, DEFAULT_ROOM } from './db';
 
 export async function loadAll(): Promise<AppData> {
-  const [books, shelves, roomRow, covers, lastPublished] = await Promise.all([
+  const [books, shelves, roomRow, covers, lastPublished, fronts] = await Promise.all([
     db.books.toArray(),
     db.shelves.toArray(),
     db.meta.get('room'),
     db.covers.toArray(),
     db.lastPublished.toArray(),
+    db.fronts.toArray(),
   ]);
-  return { room: (roomRow?.value as Room | undefined) ?? DEFAULT_ROOM, shelves, books, covers, lastPublished };
+  return { room: (roomRow?.value as Room | undefined) ?? DEFAULT_ROOM, shelves, books, covers, fronts, lastPublished };
 }
 
 export async function saveBooks(books: Book[]): Promise<void> {
@@ -40,6 +41,14 @@ export async function deleteCover(key: string): Promise<void> {
   await db.covers.delete(key);
 }
 
+export async function saveFront(f: BookFront): Promise<void> {
+  await db.fronts.put(f);
+}
+
+export async function deleteFronts(bookIds: string[]): Promise<void> {
+  if (bookIds.length) await db.fronts.bulkDelete(bookIds);
+}
+
 export async function saveLastPublished(l: LastPublished): Promise<void> {
   await db.lastPublished.put(l);
 }
@@ -50,7 +59,7 @@ export async function deleteLastPublished(key: string): Promise<void> {
 
 /** Replace everything; images and last published volumes are replaced only when given. */
 export async function replaceAll(d: AppData): Promise<void> {
-  await db.transaction('rw', [db.books, db.shelves, db.meta, db.covers, db.lastPublished], async () => {
+  await db.transaction('rw', [db.books, db.shelves, db.meta, db.covers, db.lastPublished, db.fronts], async () => {
     await Promise.all([db.books.clear(), db.shelves.clear(), db.meta.clear()]);
     await db.books.bulkPut(d.books);
     await db.shelves.bulkPut(d.shelves);
@@ -58,6 +67,10 @@ export async function replaceAll(d: AppData): Promise<void> {
     if (d.covers !== undefined) {
       await db.covers.clear();
       await db.covers.bulkPut(d.covers);
+    }
+    if (d.fronts !== undefined) {
+      await db.fronts.clear();
+      await db.fronts.bulkPut(d.fronts);
     }
     if (d.lastPublished !== undefined) {
       await db.lastPublished.clear();
@@ -76,5 +89,5 @@ export async function requestPersistentStorage(): Promise<boolean> {
 
 /** Run several writes as one IndexedDB transaction: all succeed or none do. */
 export async function transact(fn: () => Promise<void>): Promise<void> {
-  await db.transaction('rw', [db.books, db.shelves, db.meta, db.covers, db.lastPublished], fn);
+  await db.transaction('rw', [db.books, db.shelves, db.meta, db.covers, db.lastPublished, db.fronts], fn);
 }
