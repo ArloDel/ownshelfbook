@@ -27,24 +27,24 @@ async function openDialog() {
   // The file input accepts image/* only; let a wrong file through to test the dialog's own check.
   const user = userEvent.setup({ applyAccept: false });
   render(<CollectionPage />);
-  await user.click(screen.getByRole('button', { name: 'Gambar punggung Naruto' }));
-  return { user, dialog: await screen.findByRole('dialog', { name: 'Gambar punggung — Naruto' }) };
+  await user.click(screen.getByRole('button', { name: 'Gambar seri Naruto' }));
+  return { user, dialog: await screen.findByRole('dialog', { name: 'Gambar seri — Naruto' }) };
 }
 
 test('pick a picture, preview it, and save it for the whole series', async () => {
   const { user, dialog } = await openDialog();
-  await user.upload(within(dialog).getByLabelText('Pilih file'), png());
+  await user.upload(within(dialog).getByLabelText('Pilih file punggung'), png());
   expect(await within(dialog).findByAltText('Pratinjau punggung')).toHaveAttribute('src', 'data:image/webp;base64,SPINE');
   await user.click(within(dialog).getByRole('button', { name: 'Simpan' }));
   await waitFor(() => expect(useDataStore.getState().covers.Naruto).toBe('data:image/webp;base64,SPINE'));
   // The dialog closes after the save finishes, which can lag the image appearing in the store.
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  expect(within(screen.getByRole('button', { name: 'Gambar punggung Naruto' })).getByRole('img')).toBeInTheDocument();
+  expect(within(screen.getByRole('button', { name: 'Gambar seri Naruto' })).getByRole('img')).toBeInTheDocument();
 });
 
 test('the strip follows the series shape and the crop slider', async () => {
   const { user, dialog } = await openDialog();
-  await user.upload(within(dialog).getByLabelText('Pilih file'), png());
+  await user.upload(within(dialog).getByLabelText('Pilih file punggung'), png());
   await within(dialog).findByAltText('Pratinjau punggung');
   const [, ratio, pos] = vi.mocked(renderSpine).mock.calls.at(-1)!;
   expect(ratio).toBeCloseTo(1.5 / 18);
@@ -55,7 +55,7 @@ test('the strip follows the series shape and the crop slider', async () => {
 
 test('a file that is not a picture is refused and nothing is saved', async () => {
   const { user, dialog } = await openDialog();
-  await user.upload(within(dialog).getByLabelText('Pilih file'), new File(['%PDF'], 'a.pdf', { type: 'application/pdf' }));
+  await user.upload(within(dialog).getByLabelText('Pilih file punggung'), new File(['%PDF'], 'a.pdf', { type: 'application/pdf' }));
   expect(await within(dialog).findByText('File ini bukan gambar yang bisa dibaca.')).toBeInTheDocument();
   expect(within(dialog).getByRole('button', { name: 'Simpan' })).toBeDisabled();
   expect(useDataStore.getState().covers).toEqual({});
@@ -64,7 +64,7 @@ test('a file that is not a picture is refused and nothing is saved', async () =>
 test('a saved picture can be removed', async () => {
   await useDataStore.getState().setCover('Naruto', 'data:image/webp;base64,OLD');
   const { user, dialog } = await openDialog();
-  await user.click(within(dialog).getByRole('button', { name: 'Hapus gambar' }));
+  await user.click(within(dialog).getByRole('button', { name: 'Hapus punggung' }));
   await waitFor(() => expect(useDataStore.getState().covers).toEqual({}));
 });
 
@@ -80,16 +80,45 @@ test('Ctrl+V works anywhere in the dialog, not only on the drop area', async () 
   expect(await within(dialog).findByAltText('Pratinjau punggung')).toBeInTheDocument();
 });
 
-test('the same picture also becomes the front cover, previewed and saved with the spine', async () => {
+test('the spine picture does not touch the front cover', async () => {
   const { user, dialog } = await openDialog();
-  await user.upload(within(dialog).getByLabelText('Pilih file'), png());
+  await user.upload(within(dialog).getByLabelText('Pilih file punggung'), png());
+  await within(dialog).findByAltText('Pratinjau punggung');
+  expect(within(dialog).queryByAltText('Pratinjau sampul')).not.toBeInTheDocument();
+  await user.click(within(dialog).getByRole('button', { name: 'Simpan' }));
+  await waitFor(() => expect(useDataStore.getState().covers.Naruto).toBe('data:image/webp;base64,SPINE'));
+  expect(useDataStore.getState().fronts).toEqual({});
+});
+
+test('the front cover takes its own picture and is saved on its own', async () => {
+  const { user, dialog } = await openDialog();
+  await user.upload(within(dialog).getByLabelText('Pilih file sampul'), png());
   expect(await within(dialog).findByAltText('Pratinjau sampul')).toHaveAttribute('src', 'data:image/webp;base64,FRONT');
+  expect(renderSpine).not.toHaveBeenCalled();
   await user.click(within(dialog).getByRole('button', { name: 'Simpan' }));
   await waitFor(() => expect(useDataStore.getState().fronts.Naruto).toBe('data:image/webp;base64,FRONT'));
+  expect(useDataStore.getState().covers).toEqual({});
+});
+
+test('a front cover can be dropped on its own area', async () => {
+  const { dialog } = await openDialog();
+  fireEvent.drop(within(dialog).getByRole('group', { name: 'Sampul depan' }), { dataTransfer: { files: [png()] } });
+  expect(await within(dialog).findByAltText('Pratinjau sampul')).toBeInTheDocument();
+  expect(within(dialog).queryByAltText('Pratinjau punggung')).not.toBeInTheDocument();
+});
+
+test('removing the front cover keeps the spine, and the other way round', async () => {
+  await useDataStore.getState().setCover('Naruto', 'data:image/webp;base64,OLD');
+  await useDataStore.getState().setFront('Naruto', 'data:image/webp;base64,OLDFRONT');
+  const { user, dialog } = await openDialog();
+  await user.click(within(dialog).getByRole('button', { name: 'Hapus sampul' }));
+  await waitFor(() => expect(useDataStore.getState().fronts).toEqual({}));
+  expect(useDataStore.getState().covers.Naruto).toBe('data:image/webp;base64,OLD');
+  await user.click(within(dialog).getByRole('button', { name: 'Hapus punggung' }));
+  await waitFor(() => expect(useDataStore.getState().covers).toEqual({}));
 });
 
 test('a saved front cover shows when the dialog opens again', async () => {
-  await useDataStore.getState().setCover('Naruto', 'data:image/webp;base64,OLD');
   await useDataStore.getState().setFront('Naruto', 'data:image/webp;base64,OLDFRONT');
   const { dialog } = await openDialog();
   expect(within(dialog).getByAltText('Pratinjau sampul')).toHaveAttribute('src', 'data:image/webp;base64,OLDFRONT');
