@@ -74,3 +74,10 @@ Di rak 3D, punggung buku sekarang hanya warna seri dan judul kecil yang muncul s
 - Seri boleh punya salah satunya saja: `Cover.image` dan `Cover.front` sama-sama opsional, tetapi minimal satu harus ada (cadangan yang tanpa keduanya ditolak).
 - Sampul dari pencarian ISBN hanya mengisi sampul depan; punggung tidak disentuh.
 - Ini menggantikan butir pertama di "Tambahan 2026-11-30" di atas.
+
+## Perubahan 2026-11-30 (lanjutan): sampul depan per volume
+- Sampul depan kini milik **tiap buku**, bukan tiap seri: tabel Dexie `fronts` (kunci `bookId`, DB versi 5) dan `fronts: { bookId, image }[]` di cadangan.
+- Diatur di formulir Tambah/Edit buku ("Sampul depan": pilih, ganti, hapus). Sampul dari pencarian ISBN masuk ke buku itu sendiri.
+- Volume tanpa sampul sendiri tampil sebagai sampul polos berbingkai; sampul volume lain tidak dipinjam.
+- Dialog seri kembali khusus gambar punggung. Sampul per seri dari versi sebelumnya dihapus saat database naik ke versi 5 dan diabaikan saat mengimpor cadangan lama. Menghapus buku ikut menghapus sampulnya.
+- Ini menggantikan dua catatan sampul depan sebelumnya.
