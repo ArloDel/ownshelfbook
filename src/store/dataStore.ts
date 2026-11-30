@@ -11,6 +11,8 @@ import {
   normalizeOrders,
   placeBooks as placeBooksDomain,
   returnBooksOutside,
+  sortLayer,
+  type SortBy,
   unplaceBooks as unplaceBooksDomain,
 } from '../domain/placement';
 import {
@@ -66,6 +68,8 @@ export interface DataState {
   flowToRight(ids: string[], slot: SlotRef, layer: Layer): Promise<string[]>;
   unplaceBooks(ids: string[]): Promise<void>;
   moveInSlot(id: string, index: number): Promise<void>;
+  /** Re-order one layer of a slot by series, title or author. */
+  sortSlot(slot: SlotRef, layer: Layer, by: SortBy): Promise<void>;
   setRoom(room: Room): Promise<void>;
   importData(text: string): Promise<void>;
   exportData(): string;
@@ -337,6 +341,10 @@ export const createDataStore = () =>
 
       async moveInSlot(id, index) {
         await commitBooks(moveInSlotDomain(get().books, id, index));
+      },
+
+      async sortSlot(slot, layer, by) {
+        await commitBooks(sortLayer(get().books, slot, layer, by));
       },
 
       async setRoom(room) {
