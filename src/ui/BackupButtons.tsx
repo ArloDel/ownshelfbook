@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { backupFileName } from '../domain/backup';
 import { useDataStore } from '../store/dataStore';
 import { ConfirmDialog } from './common/ConfirmDialog';
+import { downloadBlob } from './common/download';
 
 export function BackupButtons() {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -11,13 +12,7 @@ export function BackupButtons() {
   const [message, setMessage] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
 
   function exportFile() {
-    const blob = new Blob([useDataStore.getState().exportData()], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = backupFileName(new Date());
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(new Blob([useDataStore.getState().exportData()], { type: 'application/json' }), backupFileName(new Date()));
   }
 
   async function onFile(file: File | undefined) {
