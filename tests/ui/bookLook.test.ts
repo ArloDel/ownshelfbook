@@ -72,3 +72,25 @@ test('bandColor is a darker shade of the book colour', () => {
   expect(bandColor('#ffffff')).toBe('#9e9e9e');
   expect(bandColor('#3a6ea5')).toBe('#244466');
 });
+
+test('only the last book of a layer with free space shows its side', () => {
+  const shelf = createShelf('rak-buku', 'R');
+  const few = Array.from({ length: 3 }, (_, i) => createBook({ title: `V${i}`, type: 'komik' }));
+  const placed = placedBookBoxes(placeBooks(few, few.map((b) => b.id), { shelfId: shelf.id, row: 1, col: 0 }), [shelf]);
+  expect(placed.map((p) => p.sideOpen)).toEqual([false, false, true]);
+});
+
+test('a full or overfull layer shows no side', () => {
+  const shelf = createShelf('rak-buku', 'R');
+  const many = Array.from({ length: 80 }, (_, i) => createBook({ title: `W${i}`, type: 'komik' }));
+  const full = placedBookBoxes(placeBooks(many, many.map((b) => b.id), { shelfId: shelf.id, row: 1, col: 0 }), [shelf]);
+  expect(full.some((p) => p.sideOpen)).toBe(false);
+});
+
+test('a last book with only a little room beside it still shows its side', () => {
+  // A 33 cm slot: 2 × 15 cm leaves 3 cm; leaning or not, the side of the last book is in view.
+  const shelf = createShelf('kubus', 'K');
+  const books = [createBook({ title: 'A', type: 'buku', thicknessCm: 15, heightCm: 33 }), createBook({ title: 'B', type: 'buku', thicknessCm: 15, heightCm: 33 })];
+  const placed = placedBookBoxes(placeBooks(books, books.map((b) => b.id), { shelfId: shelf.id, row: 0, col: 0 }), [shelf]);
+  expect(placed.map((p) => p.sideOpen)).toEqual([false, true]);
+});
