@@ -11,7 +11,12 @@ vi.mock('../../src/lookup/isbnLookup', () => ({
   lookupIsbn: vi.fn(),
 }));
 
-vi.mock('../../src/ui/collection/spineImage', () => ({ frontFromUrl: vi.fn() }));
+vi.mock('../../src/ui/collection/spineImage', () => ({
+  NOT_AN_IMAGE: 'File ini bukan gambar yang bisa dibaca.',
+  loadImage: vi.fn(),
+  renderFront: vi.fn(),
+  frontFromUrl: vi.fn(),
+}));
 
 beforeEach(async () => {
   await resetAll();
@@ -112,10 +117,11 @@ describe('cover from the lookup', () => {
     return form;
   }
 
-  test('a series without a front cover takes the found one; the spine is left alone', async () => {
+  test('the found cover becomes this book's front cover; the series spine is left alone', async () => {
     await searchAndSave();
     expect(frontFromUrl).toHaveBeenCalledWith(hit.coverUrl);
-    expect(useDataStore.getState().fronts.Claymore).toBe('data:image/webp;base64,F');
+    const [book] = useDataStore.getState().books;
+    expect(useDataStore.getState().fronts).toEqual({ [book.id]: 'data:image/webp;base64,F' });
     expect(useDataStore.getState().covers).toEqual({});
   });
 
@@ -127,12 +133,20 @@ describe('cover from the lookup', () => {
     expect(useDataStore.getState().fronts).toEqual({});
   });
 
-  test('a series that already has a front cover keeps it unless ticked', async () => {
-    await useDataStore.getState().setFront('Claymore', 'data:image/webp;base64,OLD');
-    await searchAndSave(async (form) => {
-      expect(within(form).getByRole('checkbox', { name: /Pakai sampul ini/ })).not.toBeChecked();
-    });
-    expect(useDataStore.getState().fronts.Claymore).toBe('data:image/webp;base64,OLD');
+  test('a book that already has a front cover keeps it unless ticked', async () => {
+    vi.mocked(lookupIsbn).mockResolvedValue(hit);
+    const b = await useDataStore.getState().addBook({ title: 'Claymore', type: 'komik' });
+    await useDataStore.getState().setFront(b.id, 'data:image/webp;base64,OLD');
+    const user = userEvent.setup();
+    const onDone = vi.fn();
+    render(<BookForm book={b} onDone={onDone} />);
+    const form = screen.getByRole('form', { name: 'Edit buku' });
+    await user.type(within(form).getByLabelText('ISBN'), '9781421506203');
+    await user.click(within(form).getByRole('button', { name: 'Cari' }));
+    expect(await within(form).findByRole('checkbox', { name: /Pakai sampul ini/ })).not.toBeChecked();
+    await user.click(within(form).getByRole('button', { name: 'Simpan' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(useDataStore.getState().fronts[b.id]).toBe('data:image/webp;base64,OLD');
   });
 
   test('a cover that cannot be loaded still saves the book', async () => {
