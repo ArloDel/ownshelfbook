@@ -1,6 +1,9 @@
 import { checkBookSize, checkIsbn } from '../../domain/books';
 import { normalizeIsbn } from '../../domain/isbn';
+import { seriesSpineRatio } from '../../domain/covers';
 import { lookupIsbn } from '../../lookup/isbnLookup';
+import { Checkbox } from '@/components/ui/checkbox';
+import { coverFromUrl } from './spineImage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
@@ -24,6 +27,8 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
   const [isbn, setIsbn] = useState(book?.isbn ?? '');
   const [searching, setSearching] = useState(false);
   const [found, setFound] = useState<string | null>(null);
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [useCover, setUseCover] = useState(false);
   const thickness = useThickness(type, book?.thicknessCm);
   const height = useHeight(type, book?.heightCm);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +39,7 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
   async function search() {
     setError(null);
     setFound(null);
+    setCoverUrl(null);
     const clean = normalizeIsbn(isbn);
     if (!clean) {
       setError('ISBN tidak valid. Periksa lagi angkanya.');
@@ -52,6 +58,12 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
       if (!volume.trim() && hit.volume !== undefined) setVolume(String(hit.volume));
       if (!author.trim() && hit.author) setAuthor(hit.author);
       setFound(`Ditemukan di ${hit.source}.`);
+      if (hit.coverUrl) {
+        setCoverUrl(hit.coverUrl);
+        // Offer it ticked only when the series has no picture yet: never replace one silently.
+        const key = series.trim() || hit.series || title.trim() || hit.title;
+        setUseCover(!useDataStore.getState().covers[key]);
+      }
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -89,11 +101,23 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
           heightCm: h,
         });
       }
+      if (coverUrl && useCover) await saveFoundCover(coverUrl, series.trim() || title.trim());
       onDone();
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  /** The book is saved by now; a cover that will not load (offline, blocked) is skipped, not an error. */
+  async function saveFoundCover(url: string, key: string) {
+    try {
+      const { books, setCover } = useDataStore.getState();
+      const { spine, front } = await coverFromUrl(url, seriesSpineRatio(books, key));
+      await setCover(key, spine, front);
+    } catch (err) {
+      console.error(err);
     }
   }
 
@@ -127,6 +151,13 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
         <p role="status" className="hint">
           {found}
         </p>
+      )}
+      {coverUrl && (
+        <label className="row found-cover">
+          <img src={coverUrl} alt="Sampul hasil pencarian" />
+          <Checkbox checked={useCover} onCheckedChange={(c) => setUseCover(c === true)} aria-label="Pakai sampul ini untuk gambar punggung dan sampul seri" />
+          <span className="hint">Pakai sampul ini untuk gambar punggung dan sampul seri</span>
+        </label>
       )}
       <label className="field">
         <span>Judul</span>
