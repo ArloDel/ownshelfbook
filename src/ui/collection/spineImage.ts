@@ -1,4 +1,4 @@
-import { spineCrop } from '../../domain/covers';
+import { frontSize, spineCrop } from '../../domain/covers';
 
 export const NOT_AN_IMAGE = 'File ini bukan gambar yang bisa dibaca.';
 
@@ -27,13 +27,23 @@ export function loadImage(source: Blob): Promise<HTMLImageElement> {
  */
 export function renderSpine(img: HTMLImageElement, ratio: number, pos: number): string {
   const c = spineCrop(img.naturalWidth, img.naturalHeight, ratio, pos);
+  return draw(img, c.sx, c.sy, c.sw, c.sh, c.outW, c.outH);
+}
+
+/** The whole picture as the series front cover, shrunk to fit 512 × 512. */
+export function renderFront(img: HTMLImageElement): string {
+  const { outW, outH } = frontSize(img.naturalWidth, img.naturalHeight);
+  return draw(img, 0, 0, img.naturalWidth, img.naturalHeight, outW, outH);
+}
+
+function draw(img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number, outW: number, outH: number): string {
   const canvas = document.createElement('canvas');
-  canvas.width = c.outW;
-  canvas.height = c.outH;
+  canvas.width = outW;
+  canvas.height = outH;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error(NOT_AN_IMAGE);
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, c.sx, c.sy, c.sw, c.sh, 0, 0, c.outW, c.outH);
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
   const webp = canvas.toDataURL('image/webp', 0.8);
   // Browsers that cannot encode WebP get JPEG, which stays small; PNG of a photo can be too big for a backup.
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.85);

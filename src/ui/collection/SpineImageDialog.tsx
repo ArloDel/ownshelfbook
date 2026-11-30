@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { seriesSpineRatio, spineCrop } from '../../domain/covers';
 import { useDataStore } from '../../store/dataStore';
-import { loadImage, NOT_AN_IMAGE, renderSpine } from './spineImage';
+import { loadImage, NOT_AN_IMAGE, renderFront, renderSpine } from './spineImage';
 
 /** The image button in a series heading, and the dialog that sets that series' spine image. */
 export function SpineImageButton({ name }: { name: string }) {
@@ -22,6 +22,7 @@ export function SpineImageButton({ name }: { name: string }) {
 
 function SpineImageDialog({ name, onClose }: { name: string; onClose(): void }) {
   const saved = useDataStore((s) => s.covers[name]);
+  const savedFront = useDataStore((s) => s.fronts[name]);
   const ratio = useDataStore((s) => seriesSpineRatio(s.books, name));
   const { setCover, removeCover } = useDataStore.getState();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -30,6 +31,7 @@ function SpineImageDialog({ name, onClose }: { name: string; onClose(): void }) 
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const [pos, setPos] = useState(50);
   const [preview, setPreview] = useState<string | null>(null);
+  const [front, setFront] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -45,6 +47,16 @@ function SpineImageDialog({ name, onClose }: { name: string; onClose(): void }) 
     }
   }, [img, ratio, pos]);
 
+  // The whole picture is the front cover; the crop slider does not move it.
+  useEffect(() => {
+    if (!img) return;
+    try {
+      setFront(renderFront(img));
+    } catch {
+      setError(NOT_AN_IMAGE);
+    }
+  }, [img]);
+
   async function take(file: Blob | undefined) {
     if (!file) return;
     setError(null);
@@ -55,6 +67,7 @@ function SpineImageDialog({ name, onClose }: { name: string; onClose(): void }) 
     } catch {
       setImg(null);
       setPreview(null);
+      setFront(null);
       setSourceUrl(null);
       setError(NOT_AN_IMAGE);
     }
@@ -68,7 +81,7 @@ function SpineImageDialog({ name, onClose }: { name: string; onClose(): void }) 
       <DialogContent showCloseButton={false} className="sm:max-w-md" onPaste={(e) => void take(e.clipboardData?.files?.[0])}>
         <DialogHeader>
           <DialogTitle>Gambar punggung — {name}</DialogTitle>
-          <DialogDescription>Satu gambar untuk semua volume seri ini. Nomor volume tampil di punggungnya.</DialogDescription>
+          <DialogDescription>Satu gambar untuk semua volume seri ini. Nomor volume tampil di punggungnya; gambar utuhnya jadi sampul buku di ujung barisan.</DialogDescription>
         </DialogHeader>
 
         <div
@@ -120,6 +133,12 @@ function SpineImageDialog({ name, onClose }: { name: string; onClose(): void }) 
               <img src={preview ?? saved} alt="Pratinjau punggung" />
               <figcaption>1</figcaption>
             </figure>
+            {(front ?? savedFront) && (
+              <figure className="front-preview">
+                <img src={front ?? savedFront} alt="Pratinjau sampul" />
+                <figcaption>Sampul</figcaption>
+              </figure>
+            )}
           </div>
         )}
 
@@ -152,7 +171,7 @@ function SpineImageDialog({ name, onClose }: { name: string; onClose(): void }) 
               if (!preview) return;
               setSaving(true);
               try {
-                await setCover(name, preview);
+                await setCover(name, preview, front ?? undefined);
                 onClose();
               } catch (err) {
                 setError((err as Error).message);
