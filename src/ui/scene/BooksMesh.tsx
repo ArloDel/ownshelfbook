@@ -25,7 +25,12 @@ export interface PlacedBook {
   /** Lean around the shelf's z axis (radians, counter-clockwise seen from the front). */
   tilt: number;
   layer: Layer;
+  /** The right-hand side (the cover) is in view: last book of a layer with room beside it. */
+  sideOpen: boolean;
 }
+
+/** Free width (cm) beside the last book from which its side counts as in view. */
+const SIDE_OPEN_GAP = 1;
 
 export interface Riser {
   shelf: Shelf;
@@ -54,11 +59,12 @@ function placeLayer(
     const height = box.height * heightFactor(book.id);
     const width = box.width * 0.96;
     const upright = { left: box.x - width / 2, bottom: box.y, width, height };
-    const pose =
-      leanLast && i === shown.length - 1
-        ? leanBook(upright, rect.x + rect.width, rect.y + rect.height)
-        : { cx: box.x, cy: box.y + height / 2, tilt: 0 };
-    out.push({ book, shelf, local: [pose.cx, pose.cy, z], size: [width, height, depth], tilt: pose.tilt, layer });
+    const last = leanLast && i === shown.length - 1;
+    const pose = last
+      ? leanBook(upright, rect.x + rect.width, rect.y + rect.height)
+      : { cx: box.x, cy: box.y + height / 2, tilt: 0 };
+    const sideOpen = last && (pose.tilt > 0 || rect.x + rect.width - (upright.left + width) >= SIDE_OPEN_GAP);
+    out.push({ book, shelf, local: [pose.cx, pose.cy, z], size: [width, height, depth], tilt: pose.tilt, layer, sideOpen });
   });
 }
 
