@@ -131,3 +131,23 @@ describe('spine images in backups', () => {
     expect(() => parseBackup(JSON.stringify(obj))).toThrow();
   });
 });
+
+describe('last published volumes in backups', () => {
+  const withLast = { ...data, lastPublished: [{ key: 'Naruto', volume: 72 }] };
+
+  test('they make the round trip', () => {
+    expect(parseBackup(toBackup(withLast))).toEqual(withLast);
+  });
+
+  test('a file without them has none', () => {
+    expect(parseBackup(toBackup(data)).lastPublished).toBeUndefined();
+  });
+
+  test('a volume that is not a whole number from 1 to 9999 is rejected', () => {
+    for (const volume of [0, 2.5, 10_000, '72']) {
+      const obj = JSON.parse(toBackup(withLast));
+      obj.lastPublished[0].volume = volume;
+      expect(() => parseBackup(JSON.stringify(obj))).toThrow('volume terbit ke-1');
+    }
+  });
+});

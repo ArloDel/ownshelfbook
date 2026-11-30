@@ -264,3 +264,39 @@ test('an image too big for a backup is refused when saving, so every export can 
   await expect(s.getState().setCover('Naruto', huge)).rejects.toThrow('Gambar terlalu besar');
   expect(s.getState().covers).toEqual({});
 });
+
+describe('last published volumes', () => {
+  test('setLastPublished is saved, loads into a fresh store, and null removes it', async () => {
+    const s = createDataStore();
+    await s.getState().hydrate();
+    await s.getState().setLastPublished('Naruto', 72);
+    const fresh = createDataStore();
+    await fresh.getState().hydrate();
+    expect(fresh.getState().lastPublished).toEqual({ Naruto: 72 });
+    await fresh.getState().setLastPublished('Naruto', null);
+    expect(fresh.getState().lastPublished).toEqual({});
+    expect((await loadAll()).lastPublished).toEqual([]);
+  });
+
+  test('export then import brings them back; an older file keeps them', async () => {
+    const s = createDataStore();
+    await s.getState().hydrate();
+    await s.getState().setLastPublished('Naruto', 72);
+    const text = s.getState().exportData();
+    await s.getState().setLastPublished('Naruto', null);
+    await s.getState().importData(text);
+    expect(s.getState().lastPublished).toEqual({ Naruto: 72 });
+    const old = JSON.parse(text);
+    delete old.lastPublished;
+    await s.getState().setLastPublished('Naruto', 10);
+    await s.getState().importData(JSON.stringify(old));
+    expect(s.getState().lastPublished).toEqual({ Naruto: 10 });
+  });
+
+  test('a volume outside 1–9999 is refused', async () => {
+    const s = createDataStore();
+    await s.getState().hydrate();
+    await expect(s.getState().setLastPublished('Naruto', 0)).rejects.toThrow('Volume terbit');
+    expect(s.getState().lastPublished).toEqual({});
+  });
+});
