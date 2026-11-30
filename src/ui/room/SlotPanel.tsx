@@ -3,12 +3,18 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { booksInSlot, hasSlotRight, slotUsage } from '../../domain/placement';
+import { booksInSlot, hasSlotRight, slotUsage, type SortBy } from '../../domain/placement';
 import { canDoubleStack } from '../../domain/shelves';
 import type { Book, Layer } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
 import { bookLabel } from '../common/labels';
+
+const SORTS: { by: SortBy; label: string }[] = [
+  { by: 'seri', label: 'Seri' },
+  { by: 'judul', label: 'Judul' },
+  { by: 'penulis', label: 'Penulis' },
+];
 
 export function SlotPanel() {
   const slot = useUiStore((s) => s.selectedSlot);
@@ -19,7 +25,7 @@ export function SlotPanel() {
   const setSlotLayer = useUiStore((s) => s.setSlotLayer);
   const books = useDataStore((s) => s.books);
   const shelf = useDataStore((s) => s.shelves.find((x) => x.id === slot?.shelfId));
-  const { fillSlot, flowToRight, unplaceBooks, moveInSlot, moveToLayer, moveBooksToLayer } = useDataStore.getState();
+  const { fillSlot, flowToRight, unplaceBooks, moveInSlot, moveToLayer, moveBooksToLayer, sortSlot } = useDataStore.getState();
   const [placing, setPlacing] = useState(false);
   // Books that did not fit the last time Taruh ran in this slot, and the ways still open for them.
   const [leftover, setLeftover] = useState<Leftover | null>(null);
@@ -161,6 +167,16 @@ export function SlotPanel() {
       )}
 
       <h4>{double ? `Isi lapis ${layer}` : 'Isi slot'}</h4>
+      {list.length > 1 && (
+        <div role="group" aria-label="Rapikan" className="row sort-bar">
+          <span className="hint">Rapikan:</span>
+          {SORTS.map(({ by, label }) => (
+            <Button key={by} variant="ghost" size="sm" aria-label={`Rapikan menurut ${by}`} onClick={() => void sortSlot(slot, layer, by)}>
+              {label}
+            </Button>
+          ))}
+        </div>
+      )}
       {list.length === 0 && <p className="hint">{double ? `Lapis ${layer} masih kosong.` : 'Slot ini masih kosong.'}</p>}
       {pickedHere.length > 0 && (
         <section aria-label="Buku dipilih di slot" className="row checked-bar">
