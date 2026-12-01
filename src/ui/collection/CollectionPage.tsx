@@ -88,7 +88,7 @@ export function CollectionPage() {
         </label>
         <Input
           type="search"
-          className="h-8 w-56"
+          className="h-8 w-auto min-w-36 max-w-64 flex-1"
           aria-label="Cari seri"
           placeholder="Cari seri, judul, penulis…"
           value={query}
