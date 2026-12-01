@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
+import { matchesGroup } from '../../domain/search';
 import type { Book, BookType } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
+import { useUiStore } from '../../store/uiStore';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { bookLabel, placementLabel } from '../common/labels';
 import { BookForm } from './BookForm';
@@ -32,11 +35,21 @@ export function CollectionPage() {
   const books = useDataStore((s) => s.books);
   const shelves = useDataStore((s) => s.shelves);
   const deleteBooks = useDataStore((s) => s.deleteBooks);
+  const query = useUiStore((s) => s.collectionQuery);
+  const exact = useUiStore((s) => s.collectionExact);
+  const setQuery = useUiStore((s) => s.setCollectionQuery);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('semua');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('semua');
   const [panel, setPanel] = useState<Panel>(null);
   const [toDelete, setToDelete] = useState<string[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
+
+  // A series picked from the top box shows in full: Jenis/Status must not hide it.
+  useEffect(() => {
+    if (!exact) return;
+    setTypeFilter('semua');
+    setStatusFilter('semua');
+  }, [exact, query]);
 
   const groups = useMemo(() => {
     const filtered = books.filter(
@@ -44,8 +57,8 @@ export function CollectionPage() {
         (typeFilter === 'semua' || b.type === typeFilter) &&
         (statusFilter === 'semua' || (statusFilter === 'ditata') === (b.placement !== null)),
     );
-    return groupBooks(filtered);
-  }, [books, typeFilter, statusFilter]);
+    return groupBooks(filtered).filter(([name, list]) => (exact ? name === query : matchesGroup(name, list, query)));
+  }, [books, typeFilter, statusFilter, query, exact]);
 
   // Only books on screen count as selected: a filter never hides a book that is about to be deleted.
   const shownIds = useMemo(() => groups.flatMap(([, list]) => list.map((b) => b.id)), [groups]);
@@ -81,6 +94,14 @@ export function CollectionPage() {
             <option value="belum">Belum ditata</option>
           </NativeSelect>
         </label>
+        <Input
+          type="search"
+          className="h-8 w-auto min-w-36 max-w-64 flex-1"
+          aria-label="Cari seri"
+          placeholder="Cari seri, judul, penulis…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
         <span className="spacer" />
         <Button variant="ghost" onClick={() => setPanel({ kind: 'add' })}>
           Tambah buku
@@ -99,6 +120,8 @@ export function CollectionPage() {
           Koleksimu masih kosong. Mulai dengan &ldquo;Tambah berseri&rdquo; untuk memasukkan banyak volume sekaligus.
         </p>
       )}
+
+      {books.length > 0 && groups.length === 0 && <p className="empty">Tidak ada seri yang cocok.</p>}
 
       {selected.length > 0 && (
         <section aria-label="Buku dipilih" className="row bulk-bar">

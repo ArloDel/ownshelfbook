@@ -16,6 +16,8 @@ export async function resetAll() {
     highlightBookId: null,
     focusShelfId: null,
     unplacedFilter: '',
+    collectionQuery: '',
+    collectionExact: false,
     slotLayer: 'depan',
     exploring: false,
     exploreCard: null,
