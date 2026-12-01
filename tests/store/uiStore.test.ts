@@ -54,3 +54,11 @@ describe('exploring', () => {
     expect(s.getState()).toMatchObject({ exploring: false, exploreCard: null, page: 'collection' });
   });
 });
+
+test('the collection query stays when the page changes', () => {
+  const s = createUiStore();
+  expect(s.getState().collectionQuery).toBe('');
+  s.getState().setCollectionQuery('Naruto');
+  s.getState().setPage('room');
+  expect(s.getState().collectionQuery).toBe('Naruto');
+});
