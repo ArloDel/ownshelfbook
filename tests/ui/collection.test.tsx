@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CollectionPage } from '../../src/ui/collection/CollectionPage';
 import { useDataStore } from '../../src/store/dataStore';
@@ -119,4 +119,34 @@ test('selecting while filtered counts only the shown series', async () => {
   const bar = screen.getByRole('region', { name: 'Buku dipilih' });
   expect(bar).toHaveTextContent('2 dipilih');
   expect(within(bar).getByRole('button', { name: 'Hapus 2 buku' })).toBeInTheDocument();
+});
+
+test('a series chosen exactly shows only that series, not ones holding its name', async () => {
+  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
+  await useDataStore.getState().addSeries({ series: 'Boruto: Naruto Next Generations', type: 'komik', from: 1, to: 2 });
+  useUiStore.getState().setCollectionQuery('Naruto', true);
+  render(<CollectionPage />);
+  expect(screen.getByRole('region', { name: 'Naruto' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Boruto: Naruto Next Generations' })).toBeNull();
+});
+
+test('typing in cari seri goes back to a loose match', async () => {
+  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
+  useUiStore.getState().setCollectionQuery('Naruto', true);
+  const user = userEvent.setup();
+  render(<CollectionPage />);
+  await user.type(screen.getByRole('searchbox', { name: 'Cari seri' }), 'x');
+  expect(useUiStore.getState().collectionExact).toBe(false);
+});
+
+test('choosing a series resets jenis and status so it shows', async () => {
+  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
+  const user = userEvent.setup();
+  render(<CollectionPage />);
+  const status = screen.getByLabelText('Status');
+  await user.selectOptions(status, 'ditata');
+  expect(screen.queryByRole('region', { name: 'Naruto' })).toBeNull();
+  act(() => useUiStore.getState().setCollectionQuery('Naruto', true));
+  expect(screen.getByRole('region', { name: 'Naruto' })).toBeInTheDocument();
+  expect(status).toHaveValue('semua');
 });

@@ -50,7 +50,7 @@ test('choosing a series opens the collection filtered to it', async () => {
   const box = screen.getByRole('combobox', { name: 'Cari buku' });
   await user.type(box, 'naruto');
   await user.click(await screen.findByRole('option', { name: /Seri: Naruto · 3 buku/ }));
-  expect(useUiStore.getState()).toMatchObject({ page: 'collection', collectionQuery: 'Naruto' });
+  expect(useUiStore.getState()).toMatchObject({ page: 'collection', collectionQuery: 'Naruto', collectionExact: true });
   expect(box).toHaveValue('');
 });
 
