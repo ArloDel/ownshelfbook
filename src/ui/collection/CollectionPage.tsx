@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -36,6 +36,7 @@ export function CollectionPage() {
   const shelves = useDataStore((s) => s.shelves);
   const deleteBooks = useDataStore((s) => s.deleteBooks);
   const query = useUiStore((s) => s.collectionQuery);
+  const exact = useUiStore((s) => s.collectionExact);
   const setQuery = useUiStore((s) => s.setCollectionQuery);
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('semua');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('semua');
@@ -43,14 +44,21 @@ export function CollectionPage() {
   const [toDelete, setToDelete] = useState<string[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
+  // A series picked from the top box shows in full: Jenis/Status must not hide it.
+  useEffect(() => {
+    if (!exact) return;
+    setTypeFilter('semua');
+    setStatusFilter('semua');
+  }, [exact, query]);
+
   const groups = useMemo(() => {
     const filtered = books.filter(
       (b) =>
         (typeFilter === 'semua' || b.type === typeFilter) &&
         (statusFilter === 'semua' || (statusFilter === 'ditata') === (b.placement !== null)),
     );
-    return groupBooks(filtered).filter(([name, list]) => matchesGroup(name, list, query));
-  }, [books, typeFilter, statusFilter, query]);
+    return groupBooks(filtered).filter(([name, list]) => (exact ? name === query : matchesGroup(name, list, query)));
+  }, [books, typeFilter, statusFilter, query, exact]);
 
   // Only books on screen count as selected: a filter never hides a book that is about to be deleted.
   const shownIds = useMemo(() => groups.flatMap(([, list]) => list.map((b) => b.id)), [groups]);

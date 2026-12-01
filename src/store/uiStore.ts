@@ -25,6 +25,8 @@ export interface UiState {
   unplacedFilter: string;
   /** Text in the collection page's "Cari seri" box; the top search box fills it too. */
   collectionQuery: string;
+  /** The query is a whole series picked from the top box: show that series only, not names holding it. */
+  collectionExact: boolean;
   /** Walking around the room (Jelajahi): no panels, no editing. */
   exploring: boolean;
   exploreCard: ExploreCard | null;
@@ -39,7 +41,7 @@ export interface UiState {
   focusBook(id: string | null, shelfId?: string | null): void;
   focusShelf(id: string | null): void;
   setUnplacedFilter(text: string): void;
-  setCollectionQuery(text: string): void;
+  setCollectionQuery(text: string, exact?: boolean): void;
   startExplore(): void;
   stopExplore(): void;
   setExploreCard(card: ExploreCard | null): void;
@@ -58,6 +60,7 @@ export const createUiStore = () =>
     focusShelfId: null,
     unplacedFilter: '',
     collectionQuery: '',
+    collectionExact: false,
     exploring: false,
     exploreCard: null,
     // Exploring belongs to the room page: leaving it ends the walk.
@@ -76,7 +79,7 @@ export const createUiStore = () =>
     focusBook: (highlightBookId, shelfId = null) => set({ highlightBookId, focusShelfId: shelfId }),
     focusShelf: (focusShelfId) => set({ focusShelfId }),
     setUnplacedFilter: (unplacedFilter) => set({ unplacedFilter }),
-    setCollectionQuery: (collectionQuery) => set({ collectionQuery }),
+    setCollectionQuery: (collectionQuery, collectionExact = false) => set({ collectionQuery, collectionExact }),
     startExplore: () => set({ exploring: true, selectedShelfId: null, selectedSlot: null, focusShelfId: null, exploreCard: null }),
     stopExplore: () => set({ exploring: false, exploreCard: null }),
     setExploreCard: (exploreCard) => set({ exploreCard }),

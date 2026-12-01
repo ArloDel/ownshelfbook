@@ -34,7 +34,7 @@ export function SearchBox() {
   function chooseSeries(name: string) {
     const ui = useUiStore.getState();
     ui.setPage('collection');
-    ui.setCollectionQuery(name);
+    ui.setCollectionQuery(name, true);
     close();
   }
 
