@@ -1,13 +1,15 @@
 import { useId, useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { layerOf } from '../domain/placement';
-import { searchBooks } from '../domain/search';
+import { searchBooks, searchSeries } from '../domain/search';
 import type { Book } from '../domain/types';
 import { useDataStore } from '../store/dataStore';
 import { useUiStore } from '../store/uiStore';
 import { bookLabel, placementLabel } from './common/labels';
 
 const HIGHLIGHT_MS = 3000;
+
+type Option = { kind: 'series'; name: string; count: number } | { kind: 'book'; book: Book };
 
 export function SearchBox() {
   const books = useDataStore((s) => s.books);
@@ -16,7 +18,30 @@ export function SearchBox() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const listId = useId();
-  const results = useMemo(() => searchBooks(books, query), [books, query]);
+  const options = useMemo<Option[]>(
+    () => [
+      ...searchSeries(books, query).map((s) => ({ kind: 'series' as const, ...s })),
+      ...searchBooks(books, query).map((book) => ({ kind: 'book' as const, book })),
+    ],
+    [books, query],
+  );
+
+  function close() {
+    setOpen(false);
+    setQuery('');
+  }
+
+  function chooseSeries(name: string) {
+    const ui = useUiStore.getState();
+    ui.setPage('collection');
+    ui.setCollectionQuery(name);
+    close();
+  }
+
+  function pick(o: Option) {
+    if (o.kind === 'series') chooseSeries(o.name);
+    else choose(o.book);
+  }
 
   function choose(b: Book) {
     const ui = useUiStore.getState();
@@ -29,8 +54,7 @@ export function SearchBox() {
       ui.setUnplacedFilter(bookLabel(b));
       ui.focusBook(b.id, null);
     }
-    setOpen(false);
-    setQuery('');
+    close();
     setTimeout(() => {
       if (useUiStore.getState().highlightBookId === b.id) useUiStore.getState().focusBook(null, null);
     }, HIGHLIGHT_MS);
@@ -47,7 +71,7 @@ export function SearchBox() {
         aria-label="Cari buku"
         aria-expanded={show}
         aria-controls={listId}
-        aria-activedescendant={show && results[active] ? `${listId}-${active}` : undefined}
+        aria-activedescendant={show && options[active] ? `${listId}-${active}` : undefined}
         placeholder="Cari judul, seri, penulis… (mis. naruto 34)"
         value={query}
         onChange={(e) => {
@@ -58,28 +82,39 @@ export function SearchBox() {
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') setActive((i) => Math.min(results.length - 1, i + 1));
+          if (e.key === 'ArrowDown') setActive((i) => Math.min(options.length - 1, i + 1));
           else if (e.key === 'ArrowUp') setActive((i) => Math.max(0, i - 1));
-          else if (e.key === 'Enter' && results[active]) choose(results[active]);
+          else if (e.key === 'Enter' && options[active]) pick(options[active]);
           else if (e.key === 'Escape') setOpen(false);
         }}
       />
       {show && (
         <ul role="listbox" id={listId} className="search-results">
-          {results.length === 0 && <li className="hint">Tidak ditemukan.</li>}
-          {results.map((b, i) => (
+          {options.length === 0 && <li className="hint">Tidak ditemukan.</li>}
+          {options.map((o, i) => (
             <li
-              key={b.id}
+              key={o.kind === 'series' ? `series:${o.name}` : o.book.id}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
               className={i === active ? 'active' : undefined}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => choose(b)}
+              onClick={() => pick(o)}
             >
-              <span className="swatch" style={{ background: b.color }} />
-              <span className="grow">{bookLabel(b)}</span>
-              <small>{placementLabel(b, shelves)}</small>
+              {o.kind === 'series' ? (
+                <>
+                  <span className="grow">
+                    Seri: {o.name} · {o.count} buku
+                  </span>
+                  <small>Koleksi</small>
+                </>
+              ) : (
+                <>
+                  <span className="swatch" style={{ background: o.book.color }} />
+                  <span className="grow">{bookLabel(o.book)}</span>
+                  <small>{placementLabel(o.book, shelves)}</small>
+                </>
+              )}
             </li>
           ))}
         </ul>
