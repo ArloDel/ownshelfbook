@@ -16,6 +16,9 @@ Di halaman seri, satu tombol mencari sampul depan tiap volume dan langsung memas
 - **Urutan:** ISBN buku (bila ada) → judul seri + nomor volume.
 - **Hanya mengisi yang kosong.** Sampul yang sudah ada tidak ditimpa, juga bila dipasang sendiri saat pencarian berjalan.
 - **Pencocokan ketat:** nama seri + nomor harus pas ("Naruto 45", "Attack on Titan, Vol. 15", "Bleach―ブリーチ― 20"). Ditolak: rentang, "#" (edisi majalah), omnibus, dan seri sampingan.
+- **Nama di subjudul:** bila pencarian judul kosong, dicari lebih luas (`q=<seri> vol <nomor>`), dan judul + subjudul ikut dicocokkan ("20th Century Boys" + "The Perfect Edition, Vol. 1").
+- **Sampul edisi dulu, baru karya:** gambar karya bisa milik volume lain (Perfect Edition vol 2 memakai gambar vol 3).
+- **Volume 1–9 dicari juga sebagai 01–09**, dan karya dengan edisi terbanyak menang. Tanpa ini Naruto 1 memakai sampul novel anak.
 - **Buku tanpa nomor:** judul harus sama persis. Penulis harus cocok; bila penulis kosong, hanya dipakai kalau hasilnya satu.
 - **ISBN tebakan tidak disimpan**, karena bisa dari edisi lain.
 - **Satu per satu, jeda 1 detik**, supaya sopan ke layanan. Ada kemajuan dan tombol Berhenti. Meninggalkan halaman seri juga menghentikannya.
