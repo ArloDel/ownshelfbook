@@ -123,7 +123,7 @@ describe('a series that Open Library names partly in the subtitle', () => {
   test('is found by the wide search when the title search finds nothing', async () => {
     const { f, asked } = wide([doc(1, 10521307)]);
     expect(await findCover(boys(1), f, 0)).toBe(cover(10521307));
-    expect(asked.map((p) => p.get('title') ?? p.get('q'))).toEqual([`${name} 1`, `${name} vol 1`]);
+    expect(asked.map((p) => p.get('title') ?? p.get('q'))).toEqual([`${name} 1`, `${name} 01`, `${name} vol 1`]);
     // Open Library leaves the editions out unless the key is asked for too.
     expect(asked[0].get('fields')!.split(',')).toEqual(expect.arrayContaining(['key', 'editions', 'editions.subtitle', 'editions.cover_i']));
   });
@@ -153,4 +153,17 @@ test('an edition that is a bundle is passed over', async () => {
 test('"the" counts at the start of a name only', () => {
   expect(titleMatches('20th Century Boys The Perfect Edition, Vol. 1', '20th Century Boys: Perfect Edition', 1)).toBe(true);
   expect(titleMatches('Boys 1', 'The Boys', 1)).toBe(false);
+});
+
+test('volumes 1 to 9 are also searched as 01 to 09, and the work with most editions wins over a spin-off', async () => {
+  const asked: (string | null)[] = [];
+  const f = (async (url: string) => {
+    const title = new URL(url).searchParams.get('title');
+    asked.push(title);
+    const novel = { title: 'Naruto, Tome 1', subtitle: 'Les techniques secrètes', cover_i: 13913360, edition_count: 1 };
+    const manga = { title: 'Naruto 01', cover_i: 1020779, edition_count: 27, editions: { docs: [{ title: 'Naruto, Vol. 1', cover_i: 14998083 }] } };
+    return { ok: true, status: 200, json: async () => ({ docs: title === 'Naruto 01' ? [manga] : [novel] }) };
+  }) as unknown as typeof fetch;
+  expect(await findCover(naruto({ volume: 1 }), f, 0)).toBe(cover(14998083));
+  expect(asked).toEqual(['Naruto 1', 'Naruto 01']);
 });
