@@ -71,7 +71,9 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
             onCheckedChange={(c) => setPicked(new Set(c === true ? ids : []))}
           />
         )}
-        <h2 tabIndex={-1}>{name}</h2>
+        <h2 tabIndex={-1} className="outline-none">
+          {name}
+        </h2>
         <small>{list.length} buku</small>
         <SeriesProgress name={name} />
         {list.length > 0 && <SpineImageButton name={name} />}
