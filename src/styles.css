@@ -437,6 +437,35 @@
     color: var(--muted-foreground);
     font-size: var(--text-xl);
   }
+  /* Catalog: the same cover cards, one per series, and the whole card is a button. */
+  .series-grid {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  }
+  .series-card {
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-inner);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--text-sm);
+    text-align: left;
+  }
+  .series-card .volume-cover {
+    width: 100%;
+    transition: opacity 120ms ease-out;
+  }
+  .series-card:hover .volume-cover {
+    opacity: 0.85;
+  }
+  .series-card:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: var(--space-1);
+  }
+  .series-card .incomplete {
+    color: var(--warn);
+  }
   .volume-card:hover .row-actions,
   .volume-card:focus-within .row-actions {
     opacity: 1;
