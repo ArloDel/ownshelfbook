@@ -54,10 +54,11 @@ Tiap task = beberapa commit kecil (`test:` → `feat:` → `refactor:`).
 - [ ] `refactor:` hapus `collectionExact` bila sudah tergantikan `openSeries`.
 
 ### T3. Kisi seri
-- [ ] `feat:` komponen `SeriesGrid` + `SeriesCard` (sampul, nama, jumlah, tanda belum lengkap).
-- [ ] `feat:` tab Komik | Buku (pakai `Tabs` dari `components/ui`).
-- [ ] `feat:` kotak cari menyaring kartu (pakai `matchesGroup`).
-- [ ] `style:` kisi responsif, rasio sampul tetap.
+- [x] `feat:` komponen `SeriesGrid` + `SeriesCard` (sampul, nama, jumlah, tanda belum lengkap).
+- [x] `feat:` tab Komik | Buku (pakai `Tabs` dari `components/ui`).
+- [x] `feat:` kotak cari menyaring kartu (pakai `matchesGroup`).
+- [x] `style:` kisi responsif, rasio sampul tetap.
+  - Selesai 2026-12-02: `SeriesGrid({ type, onTypeChange, query, onOpen })`, belum dipasang di `CollectionPage` (T5). Angka di tab = jumlah kartu yang cocok dengan pencarian. `groupBooks` sudah pindah ke `domain/series.ts`.
 
 ### T4. Detail seri
 - [x] `feat:` komponen `SeriesDetail`: kepala (nama, `SeriesProgress`, `SpineImageButton`), tombol kembali.
