@@ -50,8 +50,9 @@ Tiap task = beberapa commit kecil (`test:` → `feat:` → `refactor:`).
   - Keputusan: buku seri tanpa nomor volume tetap diurutkan sebelum vol 1 (sama dengan daftar lama), jadi sampul/warnanya bisa dipakai kartu.
 
 ### T2. State navigasi
-- [ ] `test:` + `feat:` `uiStore`: `collectionType: 'komik' | 'buku'`, `openSeries: string | null`, `openSeriesView(name)`, `closeSeries()`.
-- [ ] `refactor:` hapus `collectionExact` bila sudah tergantikan `openSeries`.
+- [x] `test:` + `feat:` `uiStore`: `collectionType: 'komik' | 'buku'`, `openSeries: string | null`, `openSeriesView(name)`, `closeSeries()`.
+- [x] `refactor:` hapus `collectionExact` bila sudah tergantikan `openSeries`.
+  - Selesai 2026-12-02: ditambah `setCollectionType`; `closeSeries(type?)` kembali ke tab jenis seri itu.
 
 ### T3. Kisi seri
 - [x] `feat:` komponen `SeriesGrid` + `SeriesCard` (sampul, nama, jumlah, tanda belum lengkap).
@@ -68,24 +69,26 @@ Tiap task = beberapa commit kecil (`test:` → `feat:` → `refactor:`).
   - Selesai 2026-12-02: `SeriesDetail({ name, onBack })`, belum dipasang di `CollectionPage` (T5). Remah roti dan filter Status menunggu T5. Kotak kosong maksimal 200, sisanya ditulis sebagai rentang ("Belum ada juga: vol 204–9999").
 
 ### T5. Rangkai ulang `CollectionPage`
-- [ ] `refactor:` `CollectionPage` memilih tampilan dari `uiStore` (kisi atau detail); toolbar Tambah buku / Tambah berseri tetap.
-- [ ] `feat:` buku/seri baru dari formulir → buka seri itu (opsional, enak dipakai).
-- [ ] `test:` tulis ulang tes UI yang terdampak.
+- [x] `refactor:` `CollectionPage` memilih tampilan dari `uiStore` (kisi atau detail); toolbar Tambah buku / Tambah berseri tetap.
+- [x] `feat:` buku/seri baru dari formulir → buka seri itu (opsional, enak dipakai).
+- [x] `test:` tulis ulang tes UI yang terdampak.
 
 **Catatan review T4 untuk T5:**
-- [ ] `test:` + `fix:` sesudah edit, bila buku terakhir di halaman seri pindah nama (judul/seri diganti), buka `seriesKey` barunya. Sekarang halaman jadi kosong.
-- [ ] Pasang dengan `<SeriesDetail key={name} …>` supaya formulir dan pilihan seri lama tidak terbawa.
+- [x] `test:` + `fix:` sesudah edit, bila buku terakhir di halaman seri pindah nama (judul/seri diganti), buka `seriesKey` barunya. Sekarang halaman jadi kosong.
+- [x] Pasang dengan `<SeriesDetail key={name} …>` supaya formulir dan pilihan seri lama tidak terbawa.
 - [ ] (nanti) fokus keyboard hilang sesudah `ConfirmDialog` atau `BookForm` ditutup; dialog ini dipakai di tempat lain juga.
 
 **Catatan review T3 untuk T5:**
-- [ ] `test:` + `fix:` buka seri → gulir ke atas dan fokus ke judul; Kembali → posisi gulir dan fokus kembali ke kartu tadi. Wadah gulir `.page-collection` sama untuk kedua tampilan; di layar ≤700px yang bergulir adalah jendela.
-- [ ] `test:` + `feat:` filter Status menyaring **kartu**, bukan buku: kartu dibuat dari semua buku dulu, supaya jumlah, jenis, dan "Belum lengkap" tetap benar.
-- [ ] Koleksi kosong: tampilkan satu pesan saja ("Koleksimu masih kosong"), bukan bersama "Belum ada komik."
-- [ ] Ukur kecepatan mengetik di kotak cari dengan banyak sampul; bila lambat, coba `useDeferredValue` dulu.
+- [x] `test:` + `fix:` buka seri → gulir ke atas dan fokus ke judul; Kembali → posisi gulir dan fokus kembali ke kartu tadi. Wadah gulir `.page-collection` sama untuk kedua tampilan; di layar ≤700px yang bergulir adalah jendela.
+- [x] `test:` + `feat:` filter Status menyaring **kartu**, bukan buku: kartu dibuat dari semua buku dulu, supaya jumlah, jenis, dan "Belum lengkap" tetap benar.
+- [x] Koleksi kosong: tampilkan satu pesan saja ("Koleksimu masih kosong"), bukan bersama "Belum ada komik."
+- [x] Ukur kecepatan mengetik di kotak cari dengan banyak sampul; bila lambat, coba `useDeferredValue` dulu.
 - [ ] (nanti) tombol Tab melewati pesan tab kosong; kontras tab tidak aktif 4,46:1 (komponen `tabs.tsx`, dipakai juga di atas).
+- Selesai 2026-12-02. 300 kartu bersampul: 19–82 ms per ketikan, jadi `useDeferredValue` tidak dipakai. Centang dan hapus lintas seri dihapus bersama daftar lama (sesuai keputusan desain).
 
 ### T6. Kotak cari atas
-- [ ] `test:` + `feat:` pilih seri di `SearchBox` → `setPage('collection')` + buka jenis & detail seri itu. Tab mengikuti jenis **seri** (`SeriesCard.type`), bukan jenis buku yang diklik; berlaku juga sesudah simpan formulir (T5).
+- [x] `test:` + `feat:` pilih seri di `SearchBox` → `setPage('collection')` + buka jenis & detail seri itu. Tab mengikuti jenis **seri** (`SeriesCard.type`), bukan jenis buku yang diklik; berlaku juga sesudah simpan formulir (T5).
+  - Selesai 2026-12-02, dikerjakan bersama T5: `collectionExact` hilang, jadi kotak cari harus membuka halaman seri.
 
 ### T7. Cek akhir
 - [ ] Cek di browser: Komik → Naruto → volume → kembali; seri tanpa sampul; layar sempit.
