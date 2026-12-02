@@ -1,0 +1,80 @@
+# Koleksi bergaya katalog — analisa & task
+
+> Status: **belum dikerjakan**. Pertanyaan sudah dijawab; siap dibuat plan rinci.
+
+## Maksud
+Koleksi dibuka seperti katalog produk:
+1. **Pilih jenis** dulu: Komik atau Buku.
+2. **Daftar seri** dalam jenis itu (Bleach, Naruto, One Piece, …), tampil sebagai kotak-kotak bersampul depan.
+3. **Masuk ke seri** → baru terlihat volume-volume yang dimiliki.
+
+## Keadaan sekarang
+- `CollectionPage.tsx`: satu daftar panjang. Semua kelompok (`groupBooks`, kunci `series ?? title`) terbuka sekaligus, tiap buku satu baris. Filter Jenis + Status, kotak "Cari seri", centang + hapus massal, `StatsPanel`, `SeriesProgress` ("Belum ada vol …", "Terbit s/d"), `SpineImageButton`.
+- Jenis (`type: 'komik' | 'buku'`) ada **per buku**, bukan per seri.
+- Sampul depan (`fronts`) disimpan **per buku** (`bookId`), bukan per seri. Gambar punggung (`covers`) per seri.
+- Navigasi halaman memakai `uiStore.page` (tanpa router).
+- Kotak cari atas memilih seri → `setCollectionQuery(nama, exact=true)` → daftar disaring ke seri itu.
+
+## Yang terdampak
+| Bagian | Dampak |
+|---|---|
+| `uiStore` | state baru: jenis yang dibuka + seri yang dibuka |
+| `CollectionPage` | dipecah jadi 3 tampilan: jenis → kisi seri → detail seri |
+| `domain/` | fungsi murni: ringkasan seri per jenis (nama, jumlah, sampul) |
+| `SearchBox` | pilih seri → langsung buka detail seri (ganti `collectionExact`) |
+| Hapus massal, filter Status, cari | pindah tempat: kisi seri atau detail seri |
+| `styles.css` | kisi kartu sampul, responsif |
+| Tes UI (`collection`, `search`, `bulkDelete`, `missingVolumes`, `bookFront`) | banyak yang menulis ulang alur klik |
+
+## Usulan keputusan (bisa dikoreksi)
+- **Sampul seri** = sampul depan volume terkecil yang punya gambar. Tak ada gambar → kartu warna buku + nama seri.
+- **Jenis seri** = jenis volume terbanyak. Seri campur (jarang) tetap muncul di satu tempat saja.
+- **Buku tunggal** (tanpa `series`) tampil sebagai kartu juga; kliknya membuka detail berisi satu buku.
+- **Navigasi** di `uiStore` (`collectionType`, `openSeries`), bukan router. Tombol kembali + remah roti "Koleksi › Komik › Naruto".
+- **Detail seri** memakai isi kepala kelompok yang sudah ada (progres volume, Terbit s/d, gambar punggung) + daftar volume. Volume tampil sebagai kisi sampul kecil; volume hilang tampil sebagai kotak kosong bernomor.
+- **Kisi seri** dapat: jumlah buku, tanda "Belum lengkap", dan cari seri. Statistik tetap di halaman jenis.
+- **Hapus massal** pindah ke detail seri (pilih volume). Hapus seri utuh dari kisi = nanti.
+
+## Pertanyaan (semua sudah dijawab)
+1. ~~Halaman pertama: kartu besar atau tab?~~ **Dijawab:** tab Komik | Buku di atas kisi seri.
+2. ~~Bagian Buku: kartu atau daftar?~~ **Dijawab:** kartu seperti Komik (per seri/judul; buku tunggal → detail berisi satu buku).
+3. ~~Volume: kisi atau baris?~~ **Dijawab:** kisi sampul kecil; volume hilang = kotak kosong bernomor; edit/hapus muncul saat hover, centang di pojok sampul.
+
+## Task (urutan pengerjaan)
+Tiap task = beberapa commit kecil (`test:` → `feat:` → `refactor:`).
+
+### T1. Domain: ringkasan seri
+- [ ] `test:` + `feat:` `seriesCards(books, fronts, type)` → `{ name, count, type, coverBookId?, color, missing }[]`, urut nama. Kasus: seri campur jenis, buku tunggal, seri tanpa sampul, volume tanpa nomor.
+
+### T2. State navigasi
+- [ ] `test:` + `feat:` `uiStore`: `collectionType: 'komik' | 'buku'`, `openSeries: string | null`, `openSeriesView(name)`, `closeSeries()`.
+- [ ] `refactor:` hapus `collectionExact` bila sudah tergantikan `openSeries`.
+
+### T3. Kisi seri
+- [ ] `feat:` komponen `SeriesGrid` + `SeriesCard` (sampul, nama, jumlah, tanda belum lengkap).
+- [ ] `feat:` tab Komik | Buku (pakai `Tabs` dari `components/ui`).
+- [ ] `feat:` kotak cari menyaring kartu (pakai `matchesGroup`).
+- [ ] `style:` kisi responsif, rasio sampul tetap.
+
+### T4. Detail seri
+- [ ] `feat:` komponen `SeriesDetail`: kepala (nama, `SeriesProgress`, `SpineImageButton`), tombol kembali.
+- [ ] `feat:` kartu volume (sampul, nomor, status rak; edit/hapus saat hover) — ganti baris dari `CollectionPage`.
+- [ ] `feat:` centang + hapus massal di dalam seri.
+- [ ] `feat:` volume sebagai kisi sampul + kotak kosong bernomor untuk volume hilang.
+
+### T5. Rangkai ulang `CollectionPage`
+- [ ] `refactor:` `CollectionPage` memilih tampilan dari `uiStore` (kisi atau detail); toolbar Tambah buku / Tambah berseri tetap.
+- [ ] `feat:` buku/seri baru dari formulir → buka seri itu (opsional, enak dipakai).
+- [ ] `test:` tulis ulang tes UI yang terdampak.
+
+### T6. Kotak cari atas
+- [ ] `test:` + `feat:` pilih seri di `SearchBox` → `setPage('collection')` + buka jenis & detail seri itu.
+
+### T7. Cek akhir
+- [ ] Cek di browser: Komik → Naruto → volume → kembali; seri tanpa sampul; layar sempit.
+- [ ] `docs:` perbarui backlog.
+
+## Bukan tujuan (sekarang)
+- Router/URL per seri (tombol back browser).
+- Sampul seri yang dipilih manual (beda dari sampul volume 1).
+- Hapus seri utuh dari kisi.
