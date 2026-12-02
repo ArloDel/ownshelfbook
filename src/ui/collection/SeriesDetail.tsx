@@ -88,7 +88,7 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
           book ? (
             <li key={book.id} aria-label={bookLabel(book)} className="volume-card">
               <Checkbox
-                className="volume-check"
+                className="absolute top-2 left-2 border-muted-foreground bg-card"
                 aria-label={`Pilih ${bookLabel(book)}`}
                 checked={picked.has(book.id)}
                 onCheckedChange={(c) => toggle(book.id, c === true)}
