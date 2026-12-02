@@ -23,6 +23,9 @@ export function volumeRanges(volumes: number[]): string {
   return parts.join(', ');
 }
 
+/** Order of the books inside a series: by volume (none first), then title. */
+export const byVolume = (a: Book, b: Book): number => (a.volume ?? 0) - (b.volume ?? 0) || a.title.localeCompare(b.title);
+
 /** One series (or a single book) as a card in the catalog grid. */
 export interface SeriesCard {
   /** seriesKey: the series name, or the title of a book without one. */
@@ -49,7 +52,7 @@ export function seriesCards(
   return [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b, 'id'))
     .map(([name, list]) => {
-      list.sort((a, b) => (a.volume ?? 0) - (b.volume ?? 0) || a.title.localeCompare(b.title));
+      list.sort(byVolume);
       const komik = list.filter((b) => b.type === 'komik').length;
       return {
         name,
