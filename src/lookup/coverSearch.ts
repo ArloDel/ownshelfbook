@@ -45,6 +45,7 @@ interface Edition {
 /** A work, with the one edition of it that fits the search best. */
 interface Doc extends Edition {
   author_name?: string[];
+  edition_count?: number;
   editions?: { docs?: Edition[] };
 }
 
@@ -65,7 +66,7 @@ function sameAuthor(a: string, b: string): boolean {
 }
 
 /** Without `key` Open Library leaves the editions out. */
-const FIELDS = 'key,title,subtitle,author_name,cover_i,editions,editions.key,editions.title,editions.subtitle,editions.cover_i';
+const FIELDS = 'key,title,subtitle,author_name,cover_i,edition_count,editions,editions.key,editions.title,editions.subtitle,editions.cover_i';
 
 async function search(query: { title: string } | { q: string }, f: typeof fetch): Promise<Doc[]> {
   const params = new URLSearchParams({ ...query, fields: FIELDS, limit: '20' });
@@ -95,16 +96,24 @@ export async function findCover(book: Book, f: typeof fetch = fetch, pauseMs = S
   const matching = async (query: Parameters<typeof search>[0]) => {
     const hits = (await search(query, f)).flatMap((d) => {
       const cover = coverOf(d, name, volume);
-      return cover ? [{ cover, authors: d.author_name ?? [] }] : [];
+      return cover ? [{ cover, authors: d.author_name ?? [], editions: d.edition_count ?? 0 }] : [];
     });
-    if (volume !== undefined) return hits[0];
+    // The series itself has many editions; a novel or picture book with the same name and number has one or two.
+    if (volume !== undefined) return hits.sort((a, b) => b.editions - a.editions)[0];
     // A bare title is shared by many books: the author decides, or there must be just one.
     if (author) return hits.find((h) => h.authors.some((found) => author.split(',').some((a) => sameAuthor(a, found))));
     return hits.length === 1 ? hits[0] : undefined;
   };
+  const pause = () => new Promise((r) => setTimeout(r, pauseMs));
   let hit = await matching({ title: volume === undefined ? name : `${name} ${volume}` });
+  if (volume !== undefined && volume < 10) {
+    // Many first volumes are listed as "Naruto 01", which a search for "1" does not find.
+    await pause();
+    const padded = await matching({ title: `${name} 0${volume}` });
+    if (padded && padded.editions > (hit?.editions ?? -1)) hit = padded;
+  }
   if (!hit) {
-    await new Promise((r) => setTimeout(r, pauseMs));
+    await pause();
     hit = await matching({ q: volume === undefined ? name : `${name} vol ${volume}` });
   }
   return hit ? `https://covers.openlibrary.org/b/id/${hit.cover}-L.jpg` : null;
