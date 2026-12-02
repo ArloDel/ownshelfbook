@@ -30,9 +30,9 @@ const cards = () => screen.queryAllByRole('listitem').map((c) => c.textContent);
 
 test('the Komik tab shows one card per series, the Buku tab the books', async () => {
   const user = await setup();
-  expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Bleach, 2 buku', 'Naruto, 3 buku']);
+  expect(screen.getAllByRole('button', { name: /, \d+ buku/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Bleach, 2 buku', 'Naruto, 3 buku']);
   await user.click(screen.getByRole('tab', { name: 'Buku 1' }));
-  expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Laskar Pelangi, 1 buku']);
+  expect(screen.getAllByRole('button', { name: /, \d+ buku/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Laskar Pelangi, 1 buku']);
 });
 
 test('a card shows the front cover of the lowest volume that has one', async () => {
