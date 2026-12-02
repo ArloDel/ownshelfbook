@@ -339,6 +339,16 @@
   .series-detail > header {
     margin: var(--space-3) 0 var(--space-6);
   }
+  .series-detail > .find-covers {
+    margin: calc(-1 * var(--space-3)) 0 var(--space-6);
+  }
+  .find-covers small {
+    font-size: var(--text-xs);
+    color: var(--muted-foreground);
+  }
+  .find-covers small.error {
+    color: var(--danger);
+  }
   .series-detail .missing-volumes {
     color: var(--warn);
   }
