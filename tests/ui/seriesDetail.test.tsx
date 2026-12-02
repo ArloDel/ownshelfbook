@@ -61,3 +61,43 @@ test('a volume can be edited from its card', async () => {
   await user.click(screen.getByRole('button', { name: 'Edit Naruto 2' }));
   expect(within(screen.getByRole('form', { name: 'Edit buku' })).getByLabelText('Judul')).toHaveValue('Naruto');
 });
+
+const volumes = () => data().books.filter((b) => b.series === 'Naruto').map((b) => b.volume);
+const confirm = () => within(screen.getByRole('dialog')).getByRole('button', { name: 'Hapus' });
+
+test('one volume can be deleted from its card, after confirming', async () => {
+  const user = await setup();
+  await user.click(screen.getByRole('button', { name: 'Hapus Naruto 2' }));
+  expect(volumes()).toEqual([1, 2, 4]);
+  await user.click(confirm());
+  await waitFor(() => expect(volumes()).toEqual([1, 4]));
+});
+
+test('picked volumes are deleted at once and leave the selection', async () => {
+  const user = await setup();
+  await user.click(screen.getByRole('checkbox', { name: 'Pilih Naruto 1' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Pilih Naruto 4' }));
+  await user.click(screen.getByRole('button', { name: 'Hapus 2 buku' }));
+  await user.click(confirm());
+  await waitFor(() => expect(volumes()).toEqual([2]));
+  expect(screen.queryByRole('region', { name: 'Buku dipilih' })).not.toBeInTheDocument();
+});
+
+test('select all takes only this series; deleting all of it leaves an empty page with a way back', async () => {
+  const user = await setup();
+  await user.click(screen.getByRole('checkbox', { name: 'Pilih semua Naruto' }));
+  expect(screen.getByRole('region', { name: 'Buku dipilih' })).toHaveTextContent('3 dipilih');
+  await user.click(screen.getByRole('button', { name: 'Hapus 3 buku' }));
+  await user.click(confirm());
+  expect(await screen.findByText('Tidak ada buku lagi di seri ini.')).toBeInTheDocument();
+  expect(data().books.map((b) => b.title)).toEqual(['Laskar Pelangi']);
+  expect(screen.getByRole('button', { name: 'Kembali' })).toBeInTheDocument();
+});
+
+test('clearing the selection keeps the books', async () => {
+  const user = await setup();
+  await user.click(screen.getByRole('checkbox', { name: 'Pilih semua Naruto' }));
+  await user.click(screen.getByRole('button', { name: 'Batal pilih' }));
+  expect(screen.getByRole('checkbox', { name: 'Pilih Naruto 1' })).not.toBeChecked();
+  expect(volumes()).toEqual([1, 2, 4]);
+});
