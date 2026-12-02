@@ -10,23 +10,30 @@ const TABS: { type: BookType; label: string }[] = [
   { type: 'buku', label: 'Buku' },
 ];
 
+export type StatusFilter = 'semua' | 'ditata' | 'belum';
+
 interface Props {
   type: BookType;
   onTypeChange(type: BookType): void;
   /** Text of the "Cari seri" box; blank shows everything. */
   query: string;
+  /** Keeps a series when any of its books has this status; the card still counts all of them. */
+  status?: StatusFilter;
   onOpen(name: string): void;
 }
 
 /** The catalog: a tab per type, and in it one cover card per series (or single book). */
-export function SeriesGrid({ type, onTypeChange, query, onOpen }: Props) {
+export function SeriesGrid({ type, onTypeChange, query, status = 'semua', onOpen }: Props) {
   const books = useDataStore((s) => s.books);
   const fronts = useDataStore((s) => s.fronts);
   const lastPublished = useDataStore((s) => s.lastPublished);
 
   const cards = useMemo(() => seriesCards(books, fronts, lastPublished), [books, fronts, lastPublished]);
   const groups = useMemo(() => new Map(groupBooks(books)), [books]);
-  const found = cards.filter((c) => matchesGroup(c.name, groups.get(c.name) ?? [], query));
+  const found = cards.filter((c) => {
+    const list = groups.get(c.name) ?? [];
+    return (status === 'semua' || list.some((b) => (b.placement !== null) === (status === 'ditata'))) && matchesGroup(c.name, list, query);
+  });
   const shown = found.filter((c) => c.type === type);
 
   return (
@@ -62,6 +69,7 @@ function SeriesCard({ card, cover, onOpen }: { card: Card; cover?: string; onOpe
     <button
       type="button"
       className="volume-card series-card"
+      data-series={card.name}
       aria-label={`${card.name}, ${card.count} buku${incomplete ? ', belum lengkap' : ''}`}
       title={card.name}
       onClick={() => onOpen(card.name)}

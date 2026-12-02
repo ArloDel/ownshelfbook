@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { seriesKey } from '../../domain/covers';
-import { byVolume, missingVolumes, volumeRanges } from '../../domain/series';
+import { byVolume, missingVolumes, seriesType, volumeRanges } from '../../domain/series';
 import type { Book } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
+import { useUiStore } from '../../store/uiStore';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { bookLabel, placementLabel } from '../common/labels';
 import { BookForm } from './BookForm';
@@ -48,11 +49,20 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
       return next;
     });
 
+  /** When the last book here was renamed, follow it: this name has no books any more. */
+  function editDone(key?: string) {
+    setEditing(null);
+    if (key && !useDataStore.getState().books.some((b) => seriesKey(b) === name)) useUiStore.getState().openSeriesView(key);
+  }
+
   return (
     <section aria-label={name} className="series-detail">
-      <Button variant="ghost" size="sm" onClick={onBack}>
-        Kembali
-      </Button>
+      <div className="row">
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          Kembali
+        </Button>
+        {list.length > 0 && <small>{`Koleksi › ${seriesType(list) === 'komik' ? 'Komik' : 'Buku'}`}</small>}
+      </div>
       <header className="row">
         {list.length > 0 && (
           <Checkbox
@@ -61,13 +71,13 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
             onCheckedChange={(c) => setPicked(new Set(c === true ? ids : []))}
           />
         )}
-        <h2>{name}</h2>
+        <h2 tabIndex={-1}>{name}</h2>
         <small>{list.length} buku</small>
         <SeriesProgress name={name} />
         {list.length > 0 && <SpineImageButton name={name} />}
       </header>
 
-      {editing && books.some((b) => b.id === editing.id) && <BookForm key={editing.id} book={editing} onDone={() => setEditing(null)} />}
+      {editing && books.some((b) => b.id === editing.id) && <BookForm key={editing.id} book={editing} onDone={editDone} />}
 
       {list.length === 0 && <p className="empty">Tidak ada buku lagi di seri ini.</p>}
 
