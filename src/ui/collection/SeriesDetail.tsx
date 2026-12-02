@@ -61,7 +61,7 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
         <Button variant="ghost" size="sm" onClick={onBack}>
           Kembali
         </Button>
-        {list.length > 0 && <small>{`Koleksi › ${seriesType(list) === 'komik' ? 'Komik' : 'Buku'}`}</small>}
+        {list.length > 0 && <small className="text-xs text-muted-foreground">{`Koleksi › ${seriesType(list) === 'komik' ? 'Komik' : 'Buku'}`}</small>}
       </div>
       <header className="row">
         {list.length > 0 && (
