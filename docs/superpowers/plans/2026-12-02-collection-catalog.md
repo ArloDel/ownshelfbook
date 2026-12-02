@@ -1,6 +1,6 @@
 # Koleksi bergaya katalog — analisa & task
 
-> Status: **belum dikerjakan**. Pertanyaan sudah dijawab; siap dibuat plan rinci.
+> Status: **selesai 2026-12-02** (T1–T7). Yang ditunda dicatat di [backlog](2026-11-30-backlog.md), bagian 6.
 
 ## Maksud
 Koleksi dibuka seperti katalog produk:
@@ -91,9 +91,9 @@ Tiap task = beberapa commit kecil (`test:` → `feat:` → `refactor:`).
   - Selesai 2026-12-02, dikerjakan bersama T5: `collectionExact` hilang, jadi kotak cari harus membuka halaman seri.
 
 ### T7. Cek akhir
-- [ ] Cek di browser: Komik → Naruto → volume → kembali; seri tanpa sampul; layar sempit.
-- [ ] `docs:` perbarui backlog.
-- [ ] `docs:` perbarui `.superdesign/design-system.md`: bagian Koleksi masih menjelaskan daftar lama (baris 40px, filter Jenis).
+- [x] Cek di browser: Komik → Naruto → volume → kembali; seri tanpa sampul; layar sempit.
+- [x] `docs:` perbarui backlog.
+- [x] `docs:` perbarui `.superdesign/design-system.md`: bagian Koleksi masih menjelaskan daftar lama (baris 40px, filter Jenis).
 
 ## Bukan tujuan (sekarang)
 - Router/URL per seri (tombol back browser).
