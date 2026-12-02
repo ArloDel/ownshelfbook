@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { matchesGroup } from '../../domain/search';
+import { byVolume } from '../../domain/series';
 import type { Book, BookType } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
@@ -26,7 +27,7 @@ export function groupBooks(books: Book[]): [string, Book[]][] {
     groups.set(key, [...(groups.get(key) ?? []), b]);
   }
   for (const list of groups.values()) {
-    list.sort((a, b) => (a.volume ?? 0) - (b.volume ?? 0) || a.title.localeCompare(b.title));
+    list.sort(byVolume);
   }
   return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'id'));
 }

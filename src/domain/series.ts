@@ -25,7 +25,7 @@ export function volumeRanges(volumes: number[]): string {
 }
 
 /** Order of the books inside a series: by volume (none first), then title. */
-export const byVolume = (a: Book, b: Book): number => (a.volume ?? 0) - (b.volume ?? 0) || a.title.localeCompare(b.title);
+export const byVolume = (a: Book, b: Book): number => (a.volume ?? -1) - (b.volume ?? -1) || a.title.localeCompare(b.title);
 
 /** One series (or a single book) as a card in the catalog grid. */
 export interface SeriesCard {

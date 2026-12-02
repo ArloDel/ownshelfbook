@@ -33,7 +33,7 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
   const boxes = missing.slice(0, MAX_MISSING_BOXES);
   const hidden = missing.length - boxes.length;
   const items = [
-    ...list.map((book) => ({ volume: book.volume ?? 0, book })),
+    ...list.map((book) => ({ volume: book.volume ?? -1, book })),
     ...boxes.map((volume) => ({ volume, book: null })),
   ].sort((a, b) => a.volume - b.volume);
 
