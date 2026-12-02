@@ -41,6 +41,8 @@ Koleksi dibuka seperti katalog produk:
 3. ~~Volume: kisi atau baris?~~ **Dijawab:** kisi sampul kecil; volume hilang = kotak kosong bernomor; edit/hapus muncul saat hover, centang di pojok sampul.
 
 ## Task (urutan pengerjaan)
+**Urutan (terberat dulu, 2026-12-02):** T4 → T3 → T5 → T6 → T2 → T7. T2 dikerjakan sebelum T5 karena T5 memakainya; T7 selalu terakhir.
+
 Tiap task = beberapa commit kecil (`test:` → `feat:` → `refactor:`).
 
 ### T1. Domain: ringkasan seri
@@ -58,10 +60,11 @@ Tiap task = beberapa commit kecil (`test:` → `feat:` → `refactor:`).
 - [ ] `style:` kisi responsif, rasio sampul tetap.
 
 ### T4. Detail seri
-- [ ] `feat:` komponen `SeriesDetail`: kepala (nama, `SeriesProgress`, `SpineImageButton`), tombol kembali.
-- [ ] `feat:` kartu volume (sampul, nomor, status rak; edit/hapus saat hover) — ganti baris dari `CollectionPage`.
-- [ ] `feat:` centang + hapus massal di dalam seri.
-- [ ] `feat:` volume sebagai kisi sampul + kotak kosong bernomor untuk volume hilang.
+- [x] `feat:` komponen `SeriesDetail`: kepala (nama, `SeriesProgress`, `SpineImageButton`), tombol kembali.
+- [x] `feat:` kartu volume (sampul, nomor, status rak; edit/hapus saat hover) — ganti baris dari `CollectionPage`.
+- [x] `feat:` centang + hapus massal di dalam seri.
+- [x] `feat:` volume sebagai kisi sampul + kotak kosong bernomor untuk volume hilang.
+  - Selesai 2026-12-02: `SeriesDetail({ name, onBack })`, belum dipasang di `CollectionPage` (T5). Remah roti dan filter Status menunggu T5. Kotak kosong maksimal 200, sisanya ditulis sebagai jumlah.
 
 ### T5. Rangkai ulang `CollectionPage`
 - [ ] `refactor:` `CollectionPage` memilih tampilan dari `uiStore` (kisi atau detail); toolbar Tambah buku / Tambah berseri tetap.
