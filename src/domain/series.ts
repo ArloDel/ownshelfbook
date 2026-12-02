@@ -27,6 +27,18 @@ export function volumeRanges(volumes: number[]): string {
 /** Order of the books inside a series: by volume (none first), then title. */
 export const byVolume = (a: Book, b: Book): number => (a.volume ?? -1) - (b.volume ?? -1) || a.title.localeCompare(b.title);
 
+/** Books per series (or title of a single book), sorted by name; the books of each in series order. */
+export function groupBooks(books: Book[]): [string, Book[]][] {
+  const groups = new Map<string, Book[]>();
+  for (const b of books) {
+    const list = groups.get(seriesKey(b));
+    if (list) list.push(b);
+    else groups.set(seriesKey(b), [b]);
+  }
+  for (const list of groups.values()) list.sort(byVolume);
+  return [...groups].sort(([a], [b]) => a.localeCompare(b, 'id'));
+}
+
 /** One series (or a single book) as a card in the catalog grid. */
 export interface SeriesCard {
   /** seriesKey: the series name, or the title of a book without one. */
@@ -48,23 +60,18 @@ export function seriesCards(
   fronts: Record<string, string>,
   lastPublished: Record<string, number>,
 ): SeriesCard[] {
-  const groups = new Map<string, Book[]>();
-  for (const b of books) groups.set(seriesKey(b), [...(groups.get(seriesKey(b)) ?? []), b]);
-  return [...groups.entries()]
-    .sort(([a], [b]) => a.localeCompare(b, 'id'))
-    .map(([name, list]) => {
-      list.sort(byVolume);
-      const komik = list.filter((b) => b.type === 'komik').length;
-      return {
-        name,
-        count: list.length,
-        type: komik * 2 >= list.length ? 'komik' : 'buku',
-        coverBookId: list.find((b) => fronts[b.id])?.id,
-        color: list[0].color,
-        missing: missingVolumes(
-          list.map((b) => b.volume),
-          lastPublished[name],
-        ).length,
-      };
-    });
+  return groupBooks(books).map(([name, list]) => {
+    const komik = list.filter((b) => b.type === 'komik').length;
+    return {
+      name,
+      count: list.length,
+      type: komik * 2 >= list.length ? 'komik' : 'buku',
+      coverBookId: list.find((b) => fronts[b.id])?.id,
+      color: list[0].color,
+      missing: missingVolumes(
+        list.map((b) => b.volume),
+        lastPublished[name],
+      ).length,
+    };
+  });
 }

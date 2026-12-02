@@ -4,7 +4,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { matchesGroup } from '../../domain/search';
-import { byVolume } from '../../domain/series';
+import { groupBooks } from '../../domain/series';
 import type { Book, BookType } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
@@ -19,18 +19,6 @@ import { SpineImageButton } from './SpineImageDialog';
 type TypeFilter = 'semua' | BookType;
 type StatusFilter = 'semua' | 'ditata' | 'belum';
 type Panel = { kind: 'add' } | { kind: 'series' } | { kind: 'edit'; book: Book } | null;
-
-export function groupBooks(books: Book[]): [string, Book[]][] {
-  const groups = new Map<string, Book[]>();
-  for (const b of books) {
-    const key = b.series ?? b.title;
-    groups.set(key, [...(groups.get(key) ?? []), b]);
-  }
-  for (const list of groups.values()) {
-    list.sort(byVolume);
-  }
-  return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'id'));
-}
 
 export function CollectionPage() {
   const books = useDataStore((s) => s.books);
