@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BookForm } from '../../src/ui/collection/BookForm';
 import { CollectionPage } from '../../src/ui/collection/CollectionPage';
@@ -23,7 +23,7 @@ async function addSeries(from: string, to: string) {
   return user;
 }
 
-test('bulk add series shows the volumes grouped', async () => {
+test('a new series opens on its own page with its volumes', async () => {
   await addSeries('1', '5');
   const group = await screen.findByRole('region', { name: 'Naruto' });
   expect(within(group).getAllByRole('listitem')).toHaveLength(5);
@@ -55,101 +55,18 @@ test('delete asks for confirmation', async () => {
   const dialog = screen.getByRole('dialog');
   expect(dialog).toHaveTextContent('Hapus 1 buku?');
   await user.click(within(dialog).getByRole('button', { name: 'Hapus' }));
-  expect(within(screen.getByRole('region', { name: 'Naruto' })).getAllByRole('listitem')).toHaveLength(1);
-});
-
-test('filter by status', async () => {
-  const user = await addSeries('1', '2');
-  await user.selectOptions(screen.getByLabelText('Status'), 'ditata');
-  expect(screen.queryByRole('region', { name: 'Naruto' })).not.toBeInTheDocument();
+  // Volume 1 is gone: its place is an empty box now.
+  expect(await screen.findByRole('listitem', { name: 'Vol 1 belum ada' })).toBeInTheDocument();
+  expect(useDataStore.getState().books).toHaveLength(1);
 });
 
 test('a book on the back layer says so in its placement', async () => {
   const id = await useDataStore.getState().addShelf('kubus');
   const [b] = await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 1 });
   await useDataStore.getState().placeBooks([b.id], { shelfId: id, row: 0, col: 0 }, 'belakang');
+  useUiStore.setState({ openSeries: 'Naruto' });
   render(<CollectionPage />);
   expect(await screen.findByText('Rak 1 T1K1 belakang')).toBeInTheDocument();
-});
-
-async function twoSeries() {
-  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
-  await useDataStore.getState().addSeries({ series: 'One Piece', type: 'komik', from: 1, to: 2 });
-}
-
-test('cari seri shows only the matching series', async () => {
-  await twoSeries();
-  const user = userEvent.setup();
-  render(<CollectionPage />);
-  await user.type(screen.getByRole('searchbox', { name: 'Cari seri' }), 'piece');
-  expect(screen.getByRole('region', { name: 'One Piece' })).toBeInTheDocument();
-  expect(screen.queryByRole('region', { name: 'Naruto' })).toBeNull();
-});
-
-test('cari seri starts from the query in the ui store', async () => {
-  await twoSeries();
-  useUiStore.setState({ collectionQuery: 'naruto' });
-  render(<CollectionPage />);
-  expect(screen.getByRole('searchbox', { name: 'Cari seri' })).toHaveValue('naruto');
-  expect(screen.getByRole('region', { name: 'Naruto' })).toBeInTheDocument();
-  expect(screen.queryByRole('region', { name: 'One Piece' })).toBeNull();
-});
-
-test('cari seri says so when nothing matches', async () => {
-  await twoSeries();
-  useUiStore.setState({ collectionQuery: 'zzz' });
-  render(<CollectionPage />);
-  expect(screen.getByText('Tidak ada seri yang cocok.')).toBeInTheDocument();
-});
-
-test('a blank cari seri shows every series', async () => {
-  await twoSeries();
-  useUiStore.setState({ collectionQuery: '   ' });
-  render(<CollectionPage />);
-  expect(screen.getByRole('region', { name: 'Naruto' })).toBeInTheDocument();
-  expect(screen.getByRole('region', { name: 'One Piece' })).toBeInTheDocument();
-  expect(screen.queryByText('Tidak ada seri yang cocok.')).toBeNull();
-});
-
-test('selecting while filtered counts only the shown series', async () => {
-  await twoSeries();
-  useUiStore.setState({ collectionQuery: 'piece' });
-  const user = userEvent.setup();
-  render(<CollectionPage />);
-  await user.click(screen.getByRole('checkbox', { name: 'Pilih semua One Piece' }));
-  const bar = screen.getByRole('region', { name: 'Buku dipilih' });
-  expect(bar).toHaveTextContent('2 dipilih');
-  expect(within(bar).getByRole('button', { name: 'Hapus 2 buku' })).toBeInTheDocument();
-});
-
-test('a series chosen exactly shows only that series, not ones holding its name', async () => {
-  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
-  await useDataStore.getState().addSeries({ series: 'Boruto: Naruto Next Generations', type: 'komik', from: 1, to: 2 });
-  useUiStore.getState().setCollectionQuery('Naruto', true);
-  render(<CollectionPage />);
-  expect(screen.getByRole('region', { name: 'Naruto' })).toBeInTheDocument();
-  expect(screen.queryByRole('region', { name: 'Boruto: Naruto Next Generations' })).toBeNull();
-});
-
-test('typing in cari seri goes back to a loose match', async () => {
-  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
-  useUiStore.getState().setCollectionQuery('Naruto', true);
-  const user = userEvent.setup();
-  render(<CollectionPage />);
-  await user.type(screen.getByRole('searchbox', { name: 'Cari seri' }), 'x');
-  expect(useUiStore.getState().collectionExact).toBe(false);
-});
-
-test('choosing a series resets jenis and status so it shows', async () => {
-  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
-  const user = userEvent.setup();
-  render(<CollectionPage />);
-  const status = screen.getByLabelText('Status');
-  await user.selectOptions(status, 'ditata');
-  expect(screen.queryByRole('region', { name: 'Naruto' })).toBeNull();
-  act(() => useUiStore.getState().setCollectionQuery('Naruto', true));
-  expect(screen.getByRole('region', { name: 'Naruto' })).toBeInTheDocument();
-  expect(status).toHaveValue('semua');
 });
 
 test('a volume past 9999 is refused, for a new book and for an edit', async () => {
@@ -171,6 +88,7 @@ test('a volume past 9999 is refused, for a new book and for an edit', async () =
 
 test('deleting a book closes its open edit form', async () => {
   await useDataStore.getState().addBook({ title: 'Bleach', type: 'komik' });
+  useUiStore.setState({ openSeries: 'Bleach' });
   const user = userEvent.setup();
   render(<CollectionPage />);
   await user.click(screen.getByRole('button', { name: 'Edit Bleach' }));
@@ -178,4 +96,123 @@ test('deleting a book closes its open edit form', async () => {
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Hapus' }));
   await vi.waitFor(() => expect(useDataStore.getState().books).toEqual([]));
   expect(screen.queryByRole('form')).not.toBeInTheDocument();
+});
+
+async function catalog() {
+  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
+  await useDataStore.getState().addSeries({ series: 'One Piece', type: 'komik', from: 1, to: 2 });
+  await useDataStore.getState().addBook({ title: 'Laskar Pelangi', type: 'buku' });
+  const user = userEvent.setup();
+  render(<CollectionPage />);
+  return user;
+}
+
+const card = (name: string) => screen.queryByRole('button', { name: new RegExp(`^${name}, `) });
+const heading = (name: string) => screen.getByRole('heading', { name });
+
+test('a card opens its series; Kembali goes back to the card, with focus on it', async () => {
+  const user = await catalog();
+  expect(card('Laskar Pelangi')).toBeNull();
+  await user.click(card('Naruto')!);
+  expect(heading('Naruto')).toHaveFocus();
+  expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  expect(card('One Piece')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Kembali' }));
+  expect(card('Naruto')).toHaveFocus();
+});
+
+test('opening a series starts at the top; Kembali restores the scroll position', async () => {
+  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
+  const user = userEvent.setup();
+  const { container } = render(
+    <main className="page">
+      <CollectionPage />
+    </main>,
+  );
+  const page = container.querySelector('.page')!;
+  page.scrollTop = 500;
+  await user.click(card('Naruto')!);
+  expect(page.scrollTop).toBe(0);
+  await user.click(screen.getByRole('button', { name: 'Kembali' }));
+  expect(page.scrollTop).toBe(500);
+});
+
+test('the open series says where it sits, and Kembali lands on the tab of its type', async () => {
+  const user = await catalog();
+  act(() => useUiStore.getState().openSeriesView('Laskar Pelangi'));
+  expect(screen.getByText('Koleksi › Buku')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Kembali' }));
+  expect(screen.getByRole('tab', { name: 'Buku 1' })).toHaveAttribute('aria-selected', 'true');
+  expect(card('Laskar Pelangi')).toHaveFocus();
+});
+
+test('cari seri filters the cards and starts from the query in the ui store', async () => {
+  useUiStore.setState({ collectionQuery: 'naruto' });
+  const user = await catalog();
+  const box = screen.getByRole('searchbox', { name: 'Cari seri' });
+  expect(box).toHaveValue('naruto');
+  expect(card('One Piece')).toBeNull();
+  await user.clear(box);
+  await user.type(box, 'piece');
+  expect(card('One Piece')).toBeInTheDocument();
+  expect(card('Naruto')).toBeNull();
+});
+
+test('the status filter keeps whole cards: the count still covers the whole series', async () => {
+  const user = await catalog();
+  const id = await useDataStore.getState().addShelf('kubus');
+  const v2 = useDataStore.getState().books.find((b) => b.series === 'Naruto' && b.volume === 2)!;
+  await act(() => useDataStore.getState().placeBooks([v2.id], { shelfId: id, row: 0, col: 0 }));
+  await user.selectOptions(screen.getByLabelText('Status'), 'ditata');
+  // Built from all three volumes: not "1 buku, belum lengkap".
+  expect(screen.getByRole('button', { name: 'Naruto, 3 buku' })).toBeInTheDocument();
+  expect(card('One Piece')).toBeNull();
+  // Naruto has both placed and unplaced volumes, so it shows under either status.
+  await user.selectOptions(screen.getByLabelText('Status'), 'belum');
+  expect(card('Naruto')).toBeInTheDocument();
+  expect(card('One Piece')).toBeInTheDocument();
+});
+
+test('renaming the last book of an open series follows it to its new name', async () => {
+  const user = await catalog();
+  act(() => useUiStore.getState().openSeriesView('Laskar Pelangi'));
+  await user.click(screen.getByRole('button', { name: 'Edit Laskar Pelangi' }));
+  await user.type(screen.getByLabelText('Judul'), ' 2');
+  await user.click(screen.getByRole('button', { name: 'Simpan' }));
+  await waitFor(() => expect(heading('Laskar Pelangi 2')).toHaveFocus());
+  expect(screen.queryByRole('form')).toBeNull();
+});
+
+test('moving one of several volumes to another series stays on the page', async () => {
+  const user = await catalog();
+  act(() => useUiStore.getState().openSeriesView('Naruto'));
+  await user.click(screen.getByRole('button', { name: 'Edit Naruto 3' }));
+  await user.clear(screen.getByLabelText('Seri (opsional)'));
+  await user.type(screen.getByLabelText('Seri (opsional)'), 'One Piece');
+  await user.click(screen.getByRole('button', { name: 'Simpan' }));
+  await waitFor(() => expect(screen.queryByRole('form')).toBeNull());
+  expect(heading('Naruto')).toBeInTheDocument();
+});
+
+test('opening another series does not carry over an open form', async () => {
+  const user = await catalog();
+  act(() => useUiStore.getState().openSeriesView('Naruto'));
+  await user.click(screen.getByRole('button', { name: 'Edit Naruto 1' }));
+  act(() => useUiStore.getState().openSeriesView('One Piece'));
+  expect(heading('One Piece')).toBeInTheDocument();
+  expect(screen.queryByRole('form')).toBeNull();
+});
+
+test('cancelling a new book opens nothing', async () => {
+  const user = await catalog();
+  await user.click(screen.getByRole('button', { name: 'Tambah buku' }));
+  await user.click(screen.getByRole('button', { name: 'Batal' }));
+  expect(useUiStore.getState().openSeries).toBeNull();
+  expect(screen.queryByRole('form')).toBeNull();
+});
+
+test('an empty collection shows one message and no tabs', () => {
+  render(<CollectionPage />);
+  expect(screen.getByText(/Koleksimu masih kosong/)).toBeInTheDocument();
+  expect(screen.queryByRole('tab')).toBeNull();
 });

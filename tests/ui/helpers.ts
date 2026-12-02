@@ -17,7 +17,6 @@ export async function resetAll() {
     focusShelfId: null,
     unplacedFilter: '',
     collectionQuery: '',
-    collectionExact: false,
     collectionType: 'komik',
     openSeries: null,
     slotLayer: 'depan',

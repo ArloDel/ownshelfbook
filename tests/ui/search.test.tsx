@@ -43,14 +43,14 @@ test('choosing a back-layer book opens the back layer of its slot', async () => 
   expect(useUiStore.getState().slotLayer).toBe('belakang');
 });
 
-test('choosing a series opens the collection filtered to it', async () => {
+test('choosing a series opens it in the collection', async () => {
   await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
   const user = userEvent.setup();
   render(<SearchBox />);
   const box = screen.getByRole('combobox', { name: 'Cari buku' });
   await user.type(box, 'naruto');
   await user.click(await screen.findByRole('option', { name: /Seri: Naruto · 3 buku/ }));
-  expect(useUiStore.getState()).toMatchObject({ page: 'collection', collectionQuery: 'Naruto', collectionExact: true });
+  expect(useUiStore.getState()).toMatchObject({ page: 'collection', openSeries: 'Naruto', collectionQuery: '' });
   expect(box).toHaveValue('');
 });
 
@@ -67,5 +67,5 @@ test('enter on a series name opens the series first', async () => {
   const user = userEvent.setup();
   render(<SearchBox />);
   await user.type(screen.getByRole('combobox', { name: 'Cari buku' }), 'naruto{Enter}');
-  expect(useUiStore.getState()).toMatchObject({ page: 'collection', collectionQuery: 'Naruto' });
+  expect(useUiStore.getState()).toMatchObject({ page: 'collection', openSeries: 'Naruto' });
 });
