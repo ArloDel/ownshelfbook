@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { seriesKey } from '../../domain/covers';
 import { byVolume, missingVolumes } from '../../domain/series';
 import type { Book } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
+import { ConfirmDialog } from '../common/ConfirmDialog';
 import { bookLabel, placementLabel } from '../common/labels';
 import { BookForm } from './BookForm';
 import { SeriesProgress } from './SeriesProgress';
@@ -18,7 +20,10 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
   const shelves = useDataStore((s) => s.shelves);
   const fronts = useDataStore((s) => s.fronts);
   const last = useDataStore((s) => s.lastPublished[name]);
+  const deleteBooks = useDataStore((s) => s.deleteBooks);
   const [editing, setEditing] = useState<Book | null>(null);
+  const [toDelete, setToDelete] = useState<string[] | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const list = books.filter((b) => seriesKey(b) === name).sort(byVolume);
   const missing = missingVolumes(
@@ -32,12 +37,30 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
     ...boxes.map((volume) => ({ volume, book: null })),
   ].sort((a, b) => a.volume - b.volume);
 
+  // Only books still in this series count: an edit can move one away while it is picked.
+  const ids = list.map((b) => b.id);
+  const selected = ids.filter((id) => picked.has(id));
+  const toggle = (id: string, on: boolean) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
   return (
     <section aria-label={name} className="series-detail">
       <Button variant="ghost" size="sm" onClick={onBack}>
         Kembali
       </Button>
       <header className="row">
+        {list.length > 0 && (
+          <Checkbox
+            aria-label={`Pilih semua ${name}`}
+            checked={selected.length === ids.length ? true : selected.length > 0 ? 'indeterminate' : false}
+            onCheckedChange={(c) => setPicked(new Set(c === true ? ids : []))}
+          />
+        )}
         <h2>{name}</h2>
         <small>{list.length} buku</small>
         <SeriesProgress name={name} />
@@ -48,10 +71,28 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
 
       {list.length === 0 && <p className="empty">Tidak ada buku lagi di seri ini.</p>}
 
+      {selected.length > 0 && (
+        <section aria-label="Buku dipilih" className="row bulk-bar">
+          <span className="grow">{selected.length} dipilih</span>
+          <Button variant="ghost" size="sm" onClick={() => setPicked(new Set())}>
+            Batal pilih
+          </Button>
+          <Button variant="destructive" size="sm" onClick={() => setToDelete(selected)}>
+            Hapus {selected.length} buku
+          </Button>
+        </section>
+      )}
+
       <ul aria-label={`Volume ${name}`} className="volume-grid">
         {items.map(({ volume, book }) =>
           book ? (
             <li key={book.id} aria-label={bookLabel(book)} className="volume-card">
+              <Checkbox
+                className="volume-check"
+                aria-label={`Pilih ${bookLabel(book)}`}
+                checked={picked.has(book.id)}
+                onCheckedChange={(c) => toggle(book.id, c === true)}
+              />
               <div className="volume-cover" style={{ background: book.color }}>
                 {fronts[book.id] ? <img src={fronts[book.id]} alt={`Sampul ${bookLabel(book)}`} /> : <span aria-hidden>{bookLabel(book)}</span>}
               </div>
@@ -60,6 +101,15 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
               <span className="row-actions">
                 <Button variant="ghost" size="sm" onClick={() => setEditing(book)} aria-label={`Edit ${bookLabel(book)}`}>
                   Edit
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => setToDelete([book.id])}
+                  aria-label={`Hapus ${bookLabel(book)}`}
+                >
+                  Hapus
                 </Button>
               </span>
             </li>
@@ -72,6 +122,20 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
         )}
       </ul>
       {hidden > 0 && <p className="empty">{hidden} volume lain belum ada.</p>}
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        title="Hapus buku"
+        message={`Hapus ${toDelete?.length ?? 0} buku? Buku yang sudah ditata juga hilang dari rak.`}
+        confirmLabel="Hapus"
+        danger
+        onCancel={() => setToDelete(null)}
+        onConfirm={async () => {
+          const gone = toDelete ?? [];
+          setToDelete(null);
+          await deleteBooks(gone);
+        }}
+      />
     </section>
   );
 }
