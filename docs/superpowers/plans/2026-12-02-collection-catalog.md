@@ -77,8 +77,15 @@ Tiap task = beberapa commit kecil (`test:` → `feat:` → `refactor:`).
 - [ ] Pasang dengan `<SeriesDetail key={name} …>` supaya formulir dan pilihan seri lama tidak terbawa.
 - [ ] (nanti) fokus keyboard hilang sesudah `ConfirmDialog` atau `BookForm` ditutup; dialog ini dipakai di tempat lain juga.
 
+**Catatan review T3 untuk T5:**
+- [ ] `test:` + `fix:` buka seri → gulir ke atas dan fokus ke judul; Kembali → posisi gulir dan fokus kembali ke kartu tadi. Wadah gulir `.page-collection` sama untuk kedua tampilan; di layar ≤700px yang bergulir adalah jendela.
+- [ ] `test:` + `feat:` filter Status menyaring **kartu**, bukan buku: kartu dibuat dari semua buku dulu, supaya jumlah, jenis, dan "Belum lengkap" tetap benar.
+- [ ] Koleksi kosong: tampilkan satu pesan saja ("Koleksimu masih kosong"), bukan bersama "Belum ada komik."
+- [ ] Ukur kecepatan mengetik di kotak cari dengan banyak sampul; bila lambat, coba `useDeferredValue` dulu.
+- [ ] (nanti) tombol Tab melewati pesan tab kosong; kontras tab tidak aktif 4,46:1 (komponen `tabs.tsx`, dipakai juga di atas).
+
 ### T6. Kotak cari atas
-- [ ] `test:` + `feat:` pilih seri di `SearchBox` → `setPage('collection')` + buka jenis & detail seri itu.
+- [ ] `test:` + `feat:` pilih seri di `SearchBox` → `setPage('collection')` + buka jenis & detail seri itu. Tab mengikuti jenis **seri** (`SeriesCard.type`), bukan jenis buku yang diklik; berlaku juga sesudah simpan formulir (T5).
 
 ### T7. Cek akhir
 - [ ] Cek di browser: Komik → Naruto → volume → kembali; seri tanpa sampul; layar sempit.
