@@ -96,13 +96,17 @@ export function CollectionPage() {
       {panel === 'add' && <BookForm onDone={formDone} />}
       {panel === 'series' && <SeriesForm onDone={formDone} />}
 
+      {/* Hidden, not removed, under an open series: it stays unfolded and the grid keeps its height. */}
+      {books.length > 0 && (
+        <div hidden={openSeries !== null}>
+          <StatsPanel />
+        </div>
+      )}
+
       {openSeries !== null ? (
         <SeriesDetail key={openSeries} name={openSeries} onBack={back} />
       ) : books.length > 0 ? (
-        <>
-          <StatsPanel />
-          <SeriesGrid type={type} onTypeChange={setCollectionType} query={query} status={status} onOpen={openCard} />
-        </>
+        <SeriesGrid type={type} onTypeChange={setCollectionType} query={query} status={status} onOpen={openCard} />
       ) : (
         !panel && (
           <p className="empty">
