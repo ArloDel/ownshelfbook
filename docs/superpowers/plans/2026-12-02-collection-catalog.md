@@ -44,7 +44,8 @@ Koleksi dibuka seperti katalog produk:
 Tiap task = beberapa commit kecil (`test:` → `feat:` → `refactor:`).
 
 ### T1. Domain: ringkasan seri
-- [ ] `test:` + `feat:` `seriesCards(books, fronts, type)` → `{ name, count, type, coverBookId?, color, missing }[]`, urut nama. Kasus: seri campur jenis, buku tunggal, seri tanpa sampul, volume tanpa nomor.
+- [x] `test:` + `feat:` `seriesCards(books, fronts, lastPublished)` → `SeriesCard[]` (semua jenis; UI menyaring per tab). Selesai 2026-12-02 — plan: [2026-12-02-t1-series-cards.md](2026-12-02-t1-series-cards.md).
+  - Keputusan: buku seri tanpa nomor volume tetap diurutkan sebelum vol 1 (sama dengan daftar lama), jadi sampul/warnanya bisa dipakai kartu.
 
 ### T2. State navigasi
 - [ ] `test:` + `feat:` `uiStore`: `collectionType: 'komik' | 'buku'`, `openSeries: string | null`, `openSeriesView(name)`, `closeSeries()`.
