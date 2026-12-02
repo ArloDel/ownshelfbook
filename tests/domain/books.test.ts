@@ -94,3 +94,8 @@ describe('ISBN on a book', () => {
     expect(() => createBook({ title: 'A', type: 'buku', isbn: '123' })).toThrow('ISBN tidak valid');
   });
 });
+
+test('a series batch cannot go past volume 9999', () => {
+  expect(createSeriesBooks({ series: 'X', type: 'komik', from: 9999, to: 9999 })).toHaveLength(1);
+  expect(() => createSeriesBooks({ series: 'X', type: 'komik', from: 10000, to: 10000 })).toThrow('Nomor volume maksimal 9999');
+});

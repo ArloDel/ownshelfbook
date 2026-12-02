@@ -72,3 +72,8 @@ test('missing counts gaps and volumes up to the last published, not unnumbered b
   expect(seriesCards([...vols, extra], {}, {})[0].missing).toBe(1);
   expect(seriesCards([...vols, extra], {}, { Naruto: 6 })[0].missing).toBe(3);
 });
+
+test('a volume number past 9999 (an ISBN typed as volume) is not counted', () => {
+  expect(missingVolumes([1, 3, 10000])).toEqual([2]);
+  expect(missingVolumes([9786020000000])).toEqual([]);
+});

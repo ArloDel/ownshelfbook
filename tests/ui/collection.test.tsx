@@ -1,5 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { BookForm } from '../../src/ui/collection/BookForm';
 import { CollectionPage } from '../../src/ui/collection/CollectionPage';
 import { useDataStore } from '../../src/store/dataStore';
 import { useUiStore } from '../../src/store/uiStore';
@@ -149,4 +150,21 @@ test('choosing a series resets jenis and status so it shows', async () => {
   act(() => useUiStore.getState().setCollectionQuery('Naruto', true));
   expect(screen.getByRole('region', { name: 'Naruto' })).toBeInTheDocument();
   expect(status).toHaveValue('semua');
+});
+
+test('a volume past 9999 is refused, for a new book and for an edit', async () => {
+  const book = await useDataStore.getState().addBook({ title: 'Naruto', series: 'Naruto', volume: 1, type: 'komik' });
+  const user = userEvent.setup();
+  const { unmount } = render(<BookForm book={book} onDone={() => {}} />);
+  await user.clear(screen.getByLabelText('Volume'));
+  await user.type(screen.getByLabelText('Volume'), '10000');
+  await user.click(screen.getByRole('button', { name: 'Simpan' }));
+  expect(await screen.findByText('Nomor volume maksimal 9999')).toBeInTheDocument();
+  unmount();
+  render(<BookForm onDone={() => {}} />);
+  await user.type(screen.getByLabelText('Judul'), 'Bleach');
+  await user.type(screen.getByLabelText('Volume'), '10000');
+  await user.click(screen.getByRole('button', { name: 'Simpan' }));
+  expect(await screen.findByText('Nomor volume maksimal 9999')).toBeInTheDocument();
+  expect(useDataStore.getState().books.map((b) => b.volume)).toEqual([1]);
 });
