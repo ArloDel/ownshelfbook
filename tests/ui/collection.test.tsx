@@ -216,3 +216,12 @@ test('an empty collection shows one message and no tabs', () => {
   expect(screen.getByText(/Koleksimu masih kosong/)).toBeInTheDocument();
   expect(screen.queryByRole('tab')).toBeNull();
 });
+
+test('opened statistics stay open after visiting a series', async () => {
+  const user = await catalog();
+  await user.click(screen.getByText('Statistik'));
+  await user.click(card('Naruto')!);
+  expect(screen.getByText('Statistik')).not.toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Kembali' }));
+  expect(screen.getByRole('group', { name: 'Statistik' })).toHaveAttribute('open');
+});

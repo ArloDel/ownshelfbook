@@ -52,3 +52,14 @@ test('the top bar steps aside while exploring', async () => {
   act(() => useUiStore.getState().startExplore());
   expect(screen.queryByRole('tablist', { name: 'Halaman' })).not.toBeInTheDocument();
 });
+
+test('a series chosen in the top box gets the focus, from the room page and when it is already open', async () => {
+  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 2 });
+  const user = userEvent.setup();
+  render(<App />);
+  const box = screen.getByRole('combobox', { name: 'Cari buku' });
+  await user.type(box, 'naruto{Enter}');
+  expect(screen.getByRole('heading', { name: 'Naruto' })).toHaveFocus();
+  await user.type(box, 'naruto{Enter}');
+  expect(screen.getByRole('heading', { name: 'Naruto' })).toHaveFocus();
+});
