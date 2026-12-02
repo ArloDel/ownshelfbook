@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { seriesKey } from '../../domain/covers';
-import { byVolume, missingVolumes } from '../../domain/series';
+import { byVolume, missingVolumes, volumeRanges } from '../../domain/series';
 import type { Book } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -11,7 +11,7 @@ import { BookForm } from './BookForm';
 import { SeriesProgress } from './SeriesProgress';
 import { SpineImageButton } from './SpineImageDialog';
 
-// ponytail: "Terbit s/d" goes up to 9999; past 200 empty boxes only a count shows. Virtualize if that is ever too few.
+// ponytail: "Terbit s/d" goes up to 9999; past 200 empty boxes only the ranges show. Virtualize if that is ever too few.
 const MAX_MISSING_BOXES = 200;
 
 /** One series (or a single book) opened from the catalog: its volumes as covers, missing ones as empty boxes. */
@@ -31,7 +31,7 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
     last,
   );
   const boxes = missing.slice(0, MAX_MISSING_BOXES);
-  const hidden = missing.length - boxes.length;
+  const hidden = missing.slice(MAX_MISSING_BOXES);
   const items = [
     ...list.map((book) => ({ volume: book.volume ?? -1, book })),
     ...boxes.map((volume) => ({ volume, book: null })),
@@ -121,7 +121,7 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
           ),
         )}
       </ul>
-      {hidden > 0 && <p className="empty">{hidden} volume lain belum ada.</p>}
+      {hidden.length > 0 && <p className="empty">Belum ada juga: vol {volumeRanges(hidden)}.</p>}
 
       <ConfirmDialog
         open={toDelete !== null}
