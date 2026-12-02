@@ -39,12 +39,16 @@ export function groupBooks(books: Book[]): [string, Book[]][] {
   return [...groups].sort(([a], [b]) => a.localeCompare(b, 'id'));
 }
 
+/** The type most of the books have; a tie is 'komik'. */
+export const seriesType = (books: Book[]): BookType =>
+  books.filter((b) => b.type === 'komik').length * 2 >= books.length ? 'komik' : 'buku';
+
 /** One series (or a single book) as a card in the catalog grid. */
 export interface SeriesCard {
   /** seriesKey: the series name, or the title of a book without one. */
   name: string;
   count: number;
-  /** The type most of its books have; a tie is 'komik'. */
+  /** See seriesType. */
   type: BookType;
   /** First book (by volume, then title) that has a front cover. */
   coverBookId?: string;
@@ -61,11 +65,10 @@ export function seriesCards(
   lastPublished: Record<string, number>,
 ): SeriesCard[] {
   return groupBooks(books).map(([name, list]) => {
-    const komik = list.filter((b) => b.type === 'komik').length;
     return {
       name,
       count: list.length,
-      type: komik * 2 >= list.length ? 'komik' : 'buku',
+      type: seriesType(list),
       coverBookId: list.find((b) => fronts[b.id])?.id,
       color: list[0].color,
       missing: missingVolumes(
