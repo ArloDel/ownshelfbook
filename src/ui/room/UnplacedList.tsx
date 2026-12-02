@@ -5,7 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
-import { groupBooks } from '../collection/CollectionPage';
+import { groupBooks } from '../../domain/series';
 import { bookLabel } from '../common/labels';
 import { SlotSuggestions } from './SlotSuggestions';
 

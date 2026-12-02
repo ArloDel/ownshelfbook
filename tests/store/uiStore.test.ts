@@ -63,10 +63,16 @@ test('the collection query stays when the page changes', () => {
   expect(s.getState().collectionQuery).toBe('Naruto');
 });
 
-test('the collection query is loose unless set as exact', () => {
+test('a series opens over the catalog and closes back to it, on its own tab when given', () => {
   const s = createUiStore();
-  s.getState().setCollectionQuery('Naruto', true);
-  expect(s.getState().collectionExact).toBe(true);
-  s.getState().setCollectionQuery('Nar');
-  expect(s.getState().collectionExact).toBe(false);
+  expect(s.getState()).toMatchObject({ collectionType: 'komik', openSeries: null });
+  s.getState().setCollectionType('buku');
+  s.getState().openSeriesView('Naruto');
+  expect(s.getState()).toMatchObject({ collectionType: 'buku', openSeries: 'Naruto' });
+  s.getState().setPage('room');
+  expect(s.getState().openSeries).toBe('Naruto');
+  s.getState().closeSeries('komik');
+  expect(s.getState()).toMatchObject({ collectionType: 'komik', openSeries: null });
+  s.getState().closeSeries();
+  expect(s.getState().collectionType).toBe('komik');
 });

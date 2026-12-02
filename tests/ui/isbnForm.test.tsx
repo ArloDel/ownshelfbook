@@ -163,3 +163,22 @@ describe('cover from the lookup', () => {
     expect(useDataStore.getState().fronts).toEqual({});
   });
 });
+
+test('a form left while its cover is still loading stays quiet, and the cover is still saved', async () => {
+  vi.mocked(lookupIsbn).mockResolvedValue({ title: 'Claymore', source: 'Open Library', coverUrl: 'https://covers.example/c.jpg' });
+  let arrive = (_image: string) => {};
+  vi.mocked(frontFromUrl).mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+  const onDone = vi.fn();
+  const user = userEvent.setup();
+  const { unmount } = render(<BookForm onDone={onDone} />);
+  await user.type(screen.getByLabelText('ISBN'), '9781421506203');
+  await user.click(screen.getByRole('button', { name: 'Cari' }));
+  await screen.findByAltText('Sampul hasil pencarian');
+  await user.click(screen.getByRole('button', { name: 'Simpan' }));
+  await waitFor(() => expect(frontFromUrl).toHaveBeenCalled());
+  unmount();
+  arrive('data:image/webp;base64,F');
+  await waitFor(() => expect(Object.values(useDataStore.getState().fronts)).toEqual(['data:image/webp;base64,F']));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(onDone).not.toHaveBeenCalled();
+});

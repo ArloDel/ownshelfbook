@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CollectionPage } from '../../src/ui/collection/CollectionPage';
 import { useDataStore } from '../../src/store/dataStore';
+import { useUiStore } from '../../src/store/uiStore';
 import { resetAll } from './helpers';
 
 beforeEach(resetAll);
@@ -102,6 +103,7 @@ describe('height', () => {
 
   test('editing a book takes a height with a decimal comma and checks the range', async () => {
     await useDataStore.getState().addBook({ title: 'Atlas', type: 'buku' });
+    useUiStore.setState({ openSeries: 'Atlas' });
     const user = userEvent.setup();
     render(<CollectionPage />);
     await user.click(screen.getByRole('button', { name: 'Edit Atlas' }));

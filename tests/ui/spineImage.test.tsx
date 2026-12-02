@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useDataStore } from '../../src/store/dataStore';
 import { CollectionPage } from '../../src/ui/collection/CollectionPage';
 import { renderSpine } from '../../src/ui/collection/spineImage';
+import { useUiStore } from '../../src/store/uiStore';
 import { resetAll } from './helpers';
 
 vi.mock('../../src/ui/collection/spineImage', () => ({
@@ -18,6 +19,7 @@ beforeEach(async () => {
   await resetAll();
   vi.mocked(renderSpine).mockClear();
   await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 2 });
+  useUiStore.setState({ openSeries: 'Naruto' });
 });
 
 const png = () => new File(['x'], 'naruto.png', { type: 'image/png' });

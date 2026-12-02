@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CollectionPage } from '../../src/ui/collection/CollectionPage';
 import { useDataStore } from '../../src/store/dataStore';
+import { useUiStore } from '../../src/store/uiStore';
 import { resetAll } from './helpers';
 
 beforeEach(resetAll);
@@ -9,6 +10,7 @@ beforeEach(resetAll);
 async function naruto(volumes: number[]) {
   const s = useDataStore.getState();
   for (const v of volumes) await s.addSeries({ series: 'Naruto', type: 'komik', from: v, to: v });
+  useUiStore.setState({ openSeries: 'Naruto' });
 }
 
 test('a series heading lists the volumes it is missing', async () => {
@@ -41,20 +43,9 @@ test('a complete series up to its last published volume says so', async () => {
   expect(within(group).getByText('Lengkap')).toBeInTheDocument();
 });
 
-test('missing volumes count the whole series, not only the books a filter shows', async () => {
-  await naruto([1, 2, 3]);
-  const id = await useDataStore.getState().addShelf('kubus');
-  const first = useDataStore.getState().books.find((b) => b.volume === 1)!;
-  await useDataStore.getState().placeBooks([first.id], { shelfId: id, row: 0, col: 0 });
-  const user = userEvent.setup();
-  render(<CollectionPage />);
-  await user.selectOptions(screen.getByLabelText('Status'), 'belum');
-  const group = await screen.findByRole('region', { name: 'Naruto' });
-  expect(within(group).queryByText(/Belum ada/)).not.toBeInTheDocument();
-});
-
 test('a book without volumes has no missing volumes and no last published field', async () => {
   await useDataStore.getState().addBook({ title: 'Laskar Pelangi', type: 'buku' });
+  useUiStore.setState({ openSeries: 'Laskar Pelangi' });
   render(<CollectionPage />);
   const group = await screen.findByRole('region', { name: 'Laskar Pelangi' });
   expect(within(group).queryByLabelText(/Volume terakhir terbit/)).not.toBeInTheDocument();

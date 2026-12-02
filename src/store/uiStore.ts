@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Layer, SlotRef } from '../domain/types';
+import type { BookType, Layer, SlotRef } from '../domain/types';
 
 export type Page = 'room' | 'collection';
 export type Mode = 'tata' | 'isi';
@@ -23,10 +23,12 @@ export interface UiState {
   highlightBookId: string | null;
   focusShelfId: string | null;
   unplacedFilter: string;
-  /** Text in the collection page's "Cari seri" box; the top search box fills it too. */
+  /** Text in the collection page's "Cari seri" box. */
   collectionQuery: string;
-  /** The query is a whole series picked from the top box: show that series only, not names holding it. */
-  collectionExact: boolean;
+  /** Tab of the catalog. */
+  collectionType: BookType;
+  /** Series (or single book title) opened from the catalog; null shows the catalog itself. */
+  openSeries: string | null;
   /** Walking around the room (Jelajahi): no panels, no editing. */
   exploring: boolean;
   exploreCard: ExploreCard | null;
@@ -41,7 +43,11 @@ export interface UiState {
   focusBook(id: string | null, shelfId?: string | null): void;
   focusShelf(id: string | null): void;
   setUnplacedFilter(text: string): void;
-  setCollectionQuery(text: string, exact?: boolean): void;
+  setCollectionQuery(text: string): void;
+  setCollectionType(type: BookType): void;
+  openSeriesView(name: string): void;
+  /** Back to the catalog, on the tab of `type` when given. */
+  closeSeries(type?: BookType): void;
   startExplore(): void;
   stopExplore(): void;
   setExploreCard(card: ExploreCard | null): void;
@@ -60,7 +66,8 @@ export const createUiStore = () =>
     focusShelfId: null,
     unplacedFilter: '',
     collectionQuery: '',
-    collectionExact: false,
+    collectionType: 'komik',
+    openSeries: null,
     exploring: false,
     exploreCard: null,
     // Exploring belongs to the room page: leaving it ends the walk.
@@ -79,7 +86,10 @@ export const createUiStore = () =>
     focusBook: (highlightBookId, shelfId = null) => set({ highlightBookId, focusShelfId: shelfId }),
     focusShelf: (focusShelfId) => set({ focusShelfId }),
     setUnplacedFilter: (unplacedFilter) => set({ unplacedFilter }),
-    setCollectionQuery: (collectionQuery, collectionExact = false) => set({ collectionQuery, collectionExact }),
+    setCollectionQuery: (collectionQuery) => set({ collectionQuery }),
+    setCollectionType: (collectionType) => set({ collectionType }),
+    openSeriesView: (openSeries) => set({ openSeries }),
+    closeSeries: (type) => set({ openSeries: null, collectionType: type ?? get().collectionType }),
     startExplore: () => set({ exploring: true, selectedShelfId: null, selectedSlot: null, focusShelfId: null, exploreCard: null }),
     stopExplore: () => set({ exploring: false, exploreCard: null }),
     setExploreCard: (exploreCard) => set({ exploreCard }),

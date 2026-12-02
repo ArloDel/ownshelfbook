@@ -6,7 +6,7 @@ import type { BookType } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
 import { SizeField, ThicknessField, useHeight, useThickness } from './ThicknessField';
 
-export function SeriesForm({ onDone }: { onDone(): void }) {
+export function SeriesForm({ onDone }: { /** `key`: the series saved; none when cancelled. */ onDone(key?: string): void }) {
   const addSeries = useDataStore((s) => s.addSeries);
   const [series, setSeries] = useState('');
   const [type, setType] = useState<BookType>('komik');
@@ -23,7 +23,7 @@ export function SeriesForm({ onDone }: { onDone(): void }) {
     setSaving(true);
     try {
       await addSeries({ series, type, from: Number(from), to: Number(to), author, thicknessCm: thickness.cm(), heightCm: height.cm() });
-      onDone();
+      onDone(series.trim());
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -69,7 +69,7 @@ export function SeriesForm({ onDone }: { onDone(): void }) {
         </p>
       )}
       <div className="row end">
-        <Button type="button" variant="ghost" onClick={onDone}>
+        <Button type="button" variant="ghost" onClick={() => onDone()}>
           Batal
         </Button>
         <Button type="submit" disabled={saving}>
