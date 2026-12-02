@@ -75,3 +75,10 @@ test('a tab without any book says it is empty', async () => {
   render(<Page query="" />);
   expect(screen.getByText('Belum ada komik.')).toBeInTheDocument();
 });
+
+test('Tab goes from the tabs straight to the first card', async () => {
+  const user = await setup();
+  await user.click(screen.getByRole('tab', { name: 'Komik 2' }));
+  await user.tab();
+  expect(screen.getByRole('button', { name: /^Bleach/ })).toHaveFocus();
+});

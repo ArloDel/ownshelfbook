@@ -38,7 +38,8 @@ export function SeriesGrid({ type, onTypeChange, query, onOpen }: Props) {
           </TabsTrigger>
         ))}
       </TabsList>
-      <TabsContent value={type}>
+      {/* The panel itself is no stop for Tab: the cards in it are. */}
+      <TabsContent value={type} tabIndex={-1}>
         {shown.length === 0 ? (
           <p className="empty">{cards.some((c) => c.type === type) ? `Tidak ada ${type} yang cocok.` : `Belum ada ${type}.`}</p>
         ) : (
