@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { seriesKey } from '../domain/covers';
 import { isLastPublishedVolume, MAX_COVER_CHARS, MAX_LAST_PUBLISHED, parseBackup, toBackup } from '../domain/backup';
 import { createBook, createSeriesBooks, type NewBookInput, type NewSeriesInput } from '../domain/books';
 import {
@@ -50,6 +51,8 @@ export interface DataState {
   addBook(input: NewBookInput): Promise<Book>;
   addSeries(input: NewSeriesInput): Promise<Book[]>;
   updateBook(id: string, patch: BookPatch): Promise<void>;
+  /** Rename a series (or the title of a single book); its spine image and last published volume follow. */
+  renameSeries(key: string, name: string): Promise<void>;
   deleteBooks(ids: string[]): Promise<void>;
   addShelf(model: ShelfModel): Promise<string>;
   updateShelf(id: string, patch: Partial<Shelf>): Promise<void>;
@@ -257,6 +260,40 @@ export const createDataStore = () =>
       async updateBook(id, patch) {
         const { id: _ignoreId, placement: _ignorePlacement, ...rest } = patch as Partial<Book>;
         await commitBooks(get().books.map((b) => (b.id === id ? { ...b, ...rest } : b)));
+      },
+
+      async renameSeries(key, name) {
+        const to = name.trim();
+        if (!to) throw new Error('Nama wajib diisi');
+        if (to === key) return;
+        const { books, covers, lastPublished } = get();
+        // Two series joined by accident could not be told apart again.
+        if (books.some((b) => seriesKey(b) === to)) throw new Error(`"${to}" sudah ada di koleksi`);
+        const next = books.map((b) => {
+          if (seriesKey(b) !== key) return b;
+          // Volumes carry the series name as title; a book with a title of its own keeps it.
+          return { ...b, title: b.title === key ? to : b.title, ...(b.series ? { series: to } : {}) };
+        });
+        // What a deleted series left under the new name goes too.
+        const { [key]: cover, [to]: _oldCover, ...otherCovers } = covers;
+        const { [key]: last, [to]: _oldLast, ...otherLast } = lastPublished;
+        const ok = await commit(
+          {
+            books: next,
+            covers: cover === undefined ? otherCovers : { ...otherCovers, [to]: cover },
+            lastPublished: last === undefined ? otherLast : { ...otherLast, [to]: last },
+          },
+          async () => {
+            await repo.saveBooks(changedBooks(books, next));
+            for (const k of [key, to]) {
+              await repo.deleteCover(k);
+              await repo.deleteLastPublished(k);
+            }
+            if (cover !== undefined) await repo.saveCover({ key: to, image: cover });
+            if (last !== undefined) await repo.saveLastPublished({ key: to, volume: last });
+          },
+        );
+        if (!ok) throw new Error(SAVE_ERROR);
       },
 
       async deleteBooks(ids) {
