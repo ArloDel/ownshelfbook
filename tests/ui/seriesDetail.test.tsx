@@ -1,0 +1,63 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useDataStore } from '../../src/store/dataStore';
+import { SeriesDetail } from '../../src/ui/collection/SeriesDetail';
+import { resetAll } from './helpers';
+
+beforeEach(resetAll);
+
+const onBack = vi.fn();
+const data = () => useDataStore.getState();
+
+async function setup(name = 'Naruto') {
+  onBack.mockClear();
+  await data().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 4 });
+  await data().deleteBooks(data().books.filter((b) => b.volume === 3).map((b) => b.id));
+  await data().addBook({ title: 'Laskar Pelangi', type: 'buku' });
+  const user = userEvent.setup();
+  render(<SeriesDetail name={name} onBack={onBack} />);
+  return user;
+}
+
+const cards = () => within(screen.getByRole('list', { name: 'Volume Naruto' })).getAllByRole('listitem');
+
+test('shows only the volumes of the series, with a numbered empty box where one is missing', async () => {
+  await setup();
+  expect(screen.getByRole('heading', { name: 'Naruto' })).toBeInTheDocument();
+  expect(cards().map((c) => c.getAttribute('aria-label'))).toEqual(['Naruto 1', 'Naruto 2', 'Vol 3 belum ada', 'Naruto 4']);
+});
+
+test('a volume shows its front cover when it has one', async () => {
+  await setup();
+  const v2 = data().books.find((b) => b.volume === 2)!;
+  await data().setFront(v2.id, 'data:image/webp;base64,V2');
+  expect(await screen.findByRole('img', { name: 'Sampul Naruto 2' })).toHaveAttribute('src', 'data:image/webp;base64,V2');
+  expect(screen.queryByRole('img', { name: 'Sampul Naruto 1' })).not.toBeInTheDocument();
+});
+
+test('volumes up to the last published get an empty box, at most 200 of them', async () => {
+  await setup();
+  await data().setLastPublished('Naruto', 6);
+  await waitFor(() => expect(cards().at(-1)).toHaveAccessibleName('Vol 6 belum ada'));
+  await data().setLastPublished('Naruto', 9999);
+  await waitFor(() => expect(cards()).toHaveLength(3 + 200));
+  expect(screen.getByText('9796 volume lain belum ada.')).toBeInTheDocument();
+});
+
+test('a single book opens as its own page with one card', async () => {
+  await setup('Laskar Pelangi');
+  expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  expect(screen.getByRole('listitem', { name: 'Laskar Pelangi' })).toHaveTextContent('Belum ditata');
+});
+
+test('the back button leaves the series', async () => {
+  const user = await setup();
+  await user.click(screen.getByRole('button', { name: 'Kembali' }));
+  expect(onBack).toHaveBeenCalledOnce();
+});
+
+test('a volume can be edited from its card', async () => {
+  const user = await setup();
+  await user.click(screen.getByRole('button', { name: 'Edit Naruto 2' }));
+  expect(within(screen.getByRole('form', { name: 'Edit buku' })).getByLabelText('Judul')).toHaveValue('Naruto');
+});
