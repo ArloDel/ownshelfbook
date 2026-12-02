@@ -100,3 +100,12 @@ describe('import normalises foreign data', () => {
     expect(s.getState().shelves[0].colWidthsCm[0]).toHaveLength(20);
   });
 });
+
+test('a series rename that cannot be saved is undone and reported', async () => {
+  const s = createDataStore();
+  await s.getState().hydrate();
+  await s.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 2 });
+  vi.spyOn(repo, 'saveBooks').mockRejectedValueOnce(new Error('closed'));
+  await expect(s.getState().renameSeries('Naruto', 'Boruto')).rejects.toThrow();
+  expect(s.getState().books.map((b) => b.series)).toEqual(['Naruto', 'Naruto']);
+});

@@ -348,3 +348,58 @@ describe('front covers per book', () => {
     expect(s.getState().fronts).toEqual({});
   });
 });
+
+describe('renaming a series', () => {
+  const spine = 'data:image/webp;base64,SPINE';
+
+  async function naruto() {
+    const s = createDataStore();
+    await s.getState().hydrate();
+    await s.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 2 });
+    await s.getState().addBook({ title: 'Buku Seni', series: 'Naruto', type: 'komik' });
+    await s.getState().addBook({ title: 'Bleach', type: 'komik' });
+    await s.getState().setCover('Naruto', spine);
+    await s.getState().setLastPublished('Naruto', 72);
+    return s;
+  }
+
+  test('every book follows, with the spine image and the last published volume, also on disk', async () => {
+    const s = await naruto();
+    await s.getState().renameSeries('Naruto', '  Naruto Shippuden ');
+    const names = (books: { title: string; series?: string }[]) => books.map((b) => `${b.series}/${b.title}`).sort();
+    const wanted = ['Naruto Shippuden/Buku Seni', 'Naruto Shippuden/Naruto Shippuden', 'Naruto Shippuden/Naruto Shippuden', 'undefined/Bleach'];
+    expect(names(s.getState().books)).toEqual(wanted);
+    expect(s.getState().covers).toEqual({ 'Naruto Shippuden': spine });
+    expect(s.getState().lastPublished).toEqual({ 'Naruto Shippuden': 72 });
+    const saved = await loadAll();
+    expect(names(saved.books)).toEqual(wanted);
+    expect(saved.covers).toEqual([{ key: 'Naruto Shippuden', image: spine }]);
+    expect(saved.lastPublished).toEqual([{ key: 'Naruto Shippuden', volume: 72 }]);
+  });
+
+  test('a single book gets the new title', async () => {
+    const s = await naruto();
+    await s.getState().renameSeries('Bleach', 'Bleach 1');
+    expect(s.getState().books.find((b) => b.title === 'Bleach 1')).toMatchObject({ series: undefined });
+  });
+
+  test('an empty name, or one another series has, is refused; the same name changes nothing', async () => {
+    const s = await naruto();
+    const before = s.getState().books;
+    await expect(s.getState().renameSeries('Naruto', '  ')).rejects.toThrow('Nama wajib diisi');
+    await expect(s.getState().renameSeries('Naruto', 'Bleach')).rejects.toThrow('"Bleach" sudah ada di koleksi');
+    await s.getState().renameSeries('Naruto', 'Naruto');
+    expect(s.getState().books).toBe(before);
+    expect(s.getState().covers).toEqual({ Naruto: spine });
+  });
+
+  test('leftovers of a deleted series under the new name do not mix in', async () => {
+    const s = await naruto();
+    await s.getState().setCover('One Piece', 'data:image/webp;base64,OLD');
+    await s.getState().setLastPublished('One Piece', 100);
+    await s.getState().renameSeries('Bleach', 'One Piece');
+    expect(s.getState().covers).toEqual({ Naruto: spine });
+    expect(s.getState().lastPublished).toEqual({ Naruto: 72 });
+    expect((await loadAll()).covers).toEqual([{ key: 'Naruto', image: spine }]);
+  });
+});
