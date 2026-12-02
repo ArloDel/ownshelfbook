@@ -225,3 +225,39 @@ test('opened statistics stay open after visiting a series', async () => {
   await user.click(screen.getByRole('button', { name: 'Kembali' }));
   expect(screen.getByRole('group', { name: 'Statistik' })).toHaveAttribute('open');
 });
+
+test('on phones the document scrolls: it starts at the top and is restored too', async () => {
+  const user = await catalog();
+  const doc = document.documentElement;
+  doc.scrollTop = 300;
+  await user.click(card('Naruto')!);
+  expect(doc.scrollTop).toBe(0);
+  await user.click(screen.getByRole('button', { name: 'Kembali' }));
+  expect(doc.scrollTop).toBe(300);
+  doc.scrollTop = 0;
+});
+
+test('when the filter hides the card, Kembali puts the focus on the tab', async () => {
+  useUiStore.setState({ collectionQuery: 'piece', openSeries: 'Naruto' });
+  const user = await catalog();
+  await user.click(screen.getByRole('button', { name: 'Kembali' }));
+  expect(card('Naruto')).toBeNull();
+  expect(screen.getByRole('tab', { name: 'Komik 1' })).toHaveFocus();
+});
+
+test('a new book with a series opens the series, not its title', async () => {
+  const user = await catalog();
+  await user.click(screen.getByRole('button', { name: 'Tambah buku' }));
+  await user.type(screen.getByLabelText('Judul'), 'Buku Seni');
+  await user.type(screen.getByLabelText('Seri (opsional)'), 'Naruto');
+  await user.click(screen.getByRole('button', { name: 'Simpan' }));
+  await waitFor(() => expect(heading('Naruto')).toBeInTheDocument());
+  expect(screen.getByRole('listitem', { name: 'Buku Seni' })).toBeInTheDocument();
+});
+
+test('cancelling a new series opens nothing', async () => {
+  const user = await catalog();
+  await user.click(screen.getByRole('button', { name: 'Tambah berseri' }));
+  await user.click(screen.getByRole('button', { name: 'Batal' }));
+  expect(useUiStore.getState().openSeries).toBeNull();
+});
