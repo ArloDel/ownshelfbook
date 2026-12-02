@@ -82,3 +82,14 @@ test('Tab goes from the tabs straight to the first card', async () => {
   await user.tab();
   expect(screen.getByRole('button', { name: /^Bleach/ })).toHaveFocus();
 });
+
+test('a card without a cover shows the series name in its place', async () => {
+  await setup();
+  expect(screen.getByRole('button', { name: /^Bleach/ }).querySelector('.volume-cover')).toHaveTextContent('Bleach');
+});
+
+test('with only buku owned, the Komik tab says there is no komik yet', async () => {
+  await data().addBook({ title: 'Laskar Pelangi', type: 'buku' });
+  render(<Page query="" />);
+  expect(screen.getByText('Belum ada komik.')).toBeInTheDocument();
+});

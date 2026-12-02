@@ -1,5 +1,5 @@
 import { createBook, createSeriesBooks } from '../../src/domain/books';
-import { missingVolumes, seriesCards, volumeRanges } from '../../src/domain/series';
+import { groupBooks, missingVolumes, seriesCards, volumeRanges } from '../../src/domain/series';
 
 test('gaps between owned volumes are missing', () => {
   expect(missingVolumes([1, 2, 4, 5])).toEqual([3]);
@@ -76,4 +76,10 @@ test('missing counts gaps and volumes up to the last published, not unnumbered b
 test('a volume number past 9999 (an ISBN typed as volume) is not counted', () => {
   expect(missingVolumes([1, 3, 10000])).toEqual([2]);
   expect(missingVolumes([9786020000000])).toEqual([]);
+});
+
+test('books added out of order are put in volume order, also for the cover', () => {
+  const [v1, v2, v3] = createSeriesBooks({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
+  expect(groupBooks([v3, v1, v2])).toEqual([['Naruto', [v1, v2, v3]]]);
+  expect(seriesCards([v3, v1, v2], { [v3.id]: 'data:3', [v2.id]: 'data:2' }, {})[0].coverBookId).toBe(v2.id);
 });
