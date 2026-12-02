@@ -9,6 +9,7 @@ import { useUiStore } from '../../store/uiStore';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { bookLabel, placementLabel } from '../common/labels';
 import { BookForm } from './BookForm';
+import { FindCovers } from './FindCovers';
 import { SeriesProgress } from './SeriesProgress';
 import { SpineImageButton } from './SpineImageDialog';
 
@@ -78,6 +79,7 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
         <SeriesProgress name={name} />
         {list.length > 0 && <SpineImageButton name={name} />}
       </header>
+      <FindCovers books={list} />
 
       {editing && books.some((b) => b.id === editing.id) && <BookForm key={editing.id} book={editing} onDone={editDone} />}
 
