@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Book, BookType } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
 import { SizeField, ThicknessField, useHeight, useThickness } from './ThicknessField';
@@ -39,6 +39,13 @@ export function BookForm({ book, onDone }: { book?: Book; /** `key`: the series 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const name = editing ? 'Edit buku' : 'Tambah buku';
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   /** Fill the fields still empty from the ISBN; what was typed already stays. */
   async function search() {
@@ -114,7 +121,8 @@ export function BookForm({ book, onDone }: { book?: Book; /** `key`: the series 
       // A picked picture wins over the one found by ISBN.
       if (front !== undefined) await useDataStore.getState().setFront(id, front);
       else if (coverUrl && useCover) await saveFoundCover(coverUrl, id);
-      onDone(series.trim() || title.trim());
+      // A found cover can take 15 s: by then the user may have left this form for something else.
+      if (mounted.current) onDone(series.trim() || title.trim());
     } catch (err) {
       setError((err as Error).message);
     } finally {
