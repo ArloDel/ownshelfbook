@@ -1,3 +1,6 @@
+import { seriesKey } from './covers';
+import type { Book, BookType } from './types';
+
 /** Volume numbers 1..last that are not owned. `last` is the highest owned volume, or `lastPublished` when larger. */
 export function missingVolumes(volumes: (number | undefined)[], lastPublished?: number): number[] {
   const owned = new Set(volumes.filter((v): v is number => v !== undefined && Number.isInteger(v) && v > 0));
@@ -18,4 +21,46 @@ export function volumeRanges(volumes: number[]): string {
     i = j + 1;
   }
   return parts.join(', ');
+}
+
+/** One series (or a single book) as a card in the catalog grid. */
+export interface SeriesCard {
+  /** seriesKey: the series name, or the title of a book without one. */
+  name: string;
+  count: number;
+  /** The type most of its books have; a tie is 'komik'. */
+  type: BookType;
+  /** First book (by volume, then title) that has a front cover. */
+  coverBookId?: string;
+  /** Colour of the first book, for a card without a cover. */
+  color: string;
+  /** Volumes not owned, counted like the series heading does. */
+  missing: number;
+}
+
+/** One card per series, sorted by name. Every type is returned; the grid filters by tab. */
+export function seriesCards(
+  books: Book[],
+  fronts: Record<string, string>,
+  lastPublished: Record<string, number>,
+): SeriesCard[] {
+  const groups = new Map<string, Book[]>();
+  for (const b of books) groups.set(seriesKey(b), [...(groups.get(seriesKey(b)) ?? []), b]);
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b, 'id'))
+    .map(([name, list]) => {
+      list.sort((a, b) => (a.volume ?? 0) - (b.volume ?? 0) || a.title.localeCompare(b.title));
+      const komik = list.filter((b) => b.type === 'komik').length;
+      return {
+        name,
+        count: list.length,
+        type: komik * 2 >= list.length ? 'komik' : 'buku',
+        coverBookId: list.find((b) => fronts[b.id])?.id,
+        color: list[0].color,
+        missing: missingVolumes(
+          list.map((b) => b.volume),
+          lastPublished[name],
+        ).length,
+      };
+    });
 }
