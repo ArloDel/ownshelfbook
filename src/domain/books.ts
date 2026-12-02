@@ -1,3 +1,4 @@
+import { MAX_LAST_PUBLISHED } from './backup';
 import { normalizeIsbn } from './isbn';
 import type { Book, BookType } from './types';
 
@@ -123,6 +124,7 @@ export function createSeriesBooks(input: NewSeriesInput): Book[] {
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < 1) {
     throw new Error('Nomor volume harus bilangan bulat positif');
   }
+  if (to > MAX_LAST_PUBLISHED) throw new Error(`Nomor volume maksimal ${MAX_LAST_PUBLISHED}`);
   bookThickness(input.type, input.thicknessCm);
   bookHeight(input.type, input.heightCm);
   if (from > to) throw new Error('Volume awal tidak boleh lebih besar dari volume akhir');

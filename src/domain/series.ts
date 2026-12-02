@@ -1,9 +1,10 @@
+import { MAX_LAST_PUBLISHED } from './backup';
 import { seriesKey } from './covers';
 import type { Book, BookType } from './types';
 
-/** Volume numbers 1..last that are not owned. `last` is the highest owned volume, or `lastPublished` when larger. */
+/** Volume numbers 1..last that are not owned. Numbers past the maximum (older data) are ignored: they would list billions. `last` is the highest owned volume, or `lastPublished` when larger. */
 export function missingVolumes(volumes: (number | undefined)[], lastPublished?: number): number[] {
-  const owned = new Set(volumes.filter((v): v is number => v !== undefined && Number.isInteger(v) && v > 0));
+  const owned = new Set(volumes.filter((v): v is number => v !== undefined && Number.isInteger(v) && v > 0 && v <= MAX_LAST_PUBLISHED));
   if (!owned.size) return [];
   const last = Math.max(...owned, lastPublished ?? 0);
   const missing: number[] = [];

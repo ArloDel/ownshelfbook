@@ -1,3 +1,4 @@
+import { MAX_LAST_PUBLISHED } from '../../domain/backup';
 import { checkBookSize, checkIsbn } from '../../domain/books';
 import { normalizeIsbn } from '../../domain/isbn';
 import { lookupIsbn } from '../../lookup/isbnLookup';
@@ -79,6 +80,10 @@ export function BookForm({ book, onDone }: { book?: Book; onDone(): void }) {
     const vol = volume.trim() === '' ? undefined : Number(volume);
     if (vol !== undefined && (!Number.isInteger(vol) || vol < 0)) {
       setError('Volume harus bilangan bulat');
+      return;
+    }
+    if (vol !== undefined && vol > MAX_LAST_PUBLISHED) {
+      setError(`Nomor volume maksimal ${MAX_LAST_PUBLISHED}`);
       return;
     }
     setSaving(true);

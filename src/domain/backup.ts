@@ -4,7 +4,7 @@ import type { AppData, Book, BookFront, Cover, LastPublished, Room, Shelf, Shelf
 export const BACKUP_VERSION = 3;
 /** Longest image (characters of its data URL) a backup may carry, ~220 KB: stops large photos coming in. */
 export const MAX_COVER_CHARS = 300_000;
-/** Highest volume a series can be marked as published up to. */
+/** Highest volume a series can be marked as published up to, and the highest a new or edited book can have. */
 export const MAX_LAST_PUBLISHED = 9999;
 
 export const isLastPublishedVolume = (v: unknown): v is number =>
