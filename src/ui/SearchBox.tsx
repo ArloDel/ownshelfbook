@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Input } from '@/components/ui/input';
 import { layerOf } from '../domain/placement';
 import { searchBooks, searchSeries } from '../domain/search';
@@ -33,9 +34,13 @@ export function SearchBox() {
 
   function chooseSeries(name: string) {
     const ui = useUiStore.getState();
-    ui.setPage('collection');
-    ui.openSeriesView(name);
-    close();
+    // Rendered at once, so the title is there to take the focus, also from the room page.
+    flushSync(() => {
+      ui.setPage('collection');
+      ui.openSeriesView(name);
+      close();
+    });
+    document.querySelector<HTMLElement>('.series-detail h2')?.focus();
   }
 
   function pick(o: Option) {
