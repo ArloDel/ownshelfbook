@@ -64,12 +64,17 @@ Tiap task = beberapa commit kecil (`test:` → `feat:` → `refactor:`).
 - [x] `feat:` kartu volume (sampul, nomor, status rak; edit/hapus saat hover) — ganti baris dari `CollectionPage`.
 - [x] `feat:` centang + hapus massal di dalam seri.
 - [x] `feat:` volume sebagai kisi sampul + kotak kosong bernomor untuk volume hilang.
-  - Selesai 2026-12-02: `SeriesDetail({ name, onBack })`, belum dipasang di `CollectionPage` (T5). Remah roti dan filter Status menunggu T5. Kotak kosong maksimal 200, sisanya ditulis sebagai jumlah.
+  - Selesai 2026-12-02: `SeriesDetail({ name, onBack })`, belum dipasang di `CollectionPage` (T5). Remah roti dan filter Status menunggu T5. Kotak kosong maksimal 200, sisanya ditulis sebagai rentang ("Belum ada juga: vol 204–9999").
 
 ### T5. Rangkai ulang `CollectionPage`
 - [ ] `refactor:` `CollectionPage` memilih tampilan dari `uiStore` (kisi atau detail); toolbar Tambah buku / Tambah berseri tetap.
 - [ ] `feat:` buku/seri baru dari formulir → buka seri itu (opsional, enak dipakai).
 - [ ] `test:` tulis ulang tes UI yang terdampak.
+
+**Catatan review T4 untuk T5:**
+- [ ] `test:` + `fix:` sesudah edit, bila buku terakhir di halaman seri pindah nama (judul/seri diganti), buka `seriesKey` barunya. Sekarang halaman jadi kosong.
+- [ ] Pasang dengan `<SeriesDetail key={name} …>` supaya formulir dan pilihan seri lama tidak terbawa.
+- [ ] (nanti) fokus keyboard hilang sesudah `ConfirmDialog` atau `BookForm` ditutup; dialog ini dipakai di tempat lain juga.
 
 ### T6. Kotak cari atas
 - [ ] `test:` + `feat:` pilih seri di `SearchBox` → `setPage('collection')` + buka jenis & detail seri itu.
