@@ -259,7 +259,7 @@
     padding: var(--space-6) var(--space-6) var(--space-12);
   }
 
-  /* Collection: one quiet column, rows without borders. */
+  /* Collection: one quiet column, cards without borders. */
   .collection {
     max-width: 880px;
     margin: 0 auto;
@@ -277,17 +277,6 @@
   .collection .card {
     box-shadow: none;
     border: 1px solid var(--line);
-  }
-  .group {
-    margin-bottom: var(--space-8);
-  }
-  .group header {
-    margin-bottom: var(--space-2);
-    padding: 0 var(--space-2);
-    flex-wrap: nowrap;
-  }
-  .group h3 {
-    font-size: var(--text-lg);
   }
   .stats {
     margin-bottom: var(--space-6);
@@ -334,40 +323,12 @@
     color: var(--muted-foreground);
     border-top: none;
   }
-  .group header .missing-volumes {
-    color: var(--warn);
-  }
-  .group header .last-published {
-    margin-left: auto;
-  }
-  .group ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .book-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: 40px;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-control);
-    transition: background-color 120ms ease-out;
-  }
-  .book-row:hover,
-  .book-row:has([data-state='checked']) {
-    background: var(--hover);
-  }
   /* Row actions show on hover or keyboard focus; always on touch screens. */
   .row-actions {
     display: flex;
     gap: var(--space-1);
     opacity: 0;
     transition: opacity 120ms ease-out;
-  }
-  .book-row:hover .row-actions,
-  .book-row:focus-within .row-actions {
-    opacity: 1;
   }
   @media (hover: none) {
     .row-actions {
@@ -481,18 +442,6 @@
     width: 3.5rem;
     font-size: var(--text-xs);
     color: var(--muted-foreground);
-  }
-  .status {
-    font-size: var(--text-xs);
-    color: var(--muted-foreground);
-    width: 8rem;
-    text-align: right;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .status.placed {
-    color: var(--primary);
   }
 
   /* Room page: the 3D room fills the page, everything else floats over it. */
@@ -1097,13 +1046,6 @@
     }
     .page-collection {
       padding: var(--space-3) var(--space-4) var(--space-8);
-    }
-    .book-row {
-      flex-wrap: wrap;
-      padding: var(--space-1) var(--space-2);
-    }
-    .status {
-      width: auto;
     }
     .form .row {
       flex-wrap: wrap;
