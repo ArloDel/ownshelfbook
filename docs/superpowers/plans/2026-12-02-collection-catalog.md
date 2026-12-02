@@ -93,6 +93,7 @@ Tiap task = beberapa commit kecil (`test:` → `feat:` → `refactor:`).
 ### T7. Cek akhir
 - [ ] Cek di browser: Komik → Naruto → volume → kembali; seri tanpa sampul; layar sempit.
 - [ ] `docs:` perbarui backlog.
+- [ ] `docs:` perbarui `.superdesign/design-system.md`: bagian Koleksi masih menjelaskan daftar lama (baris 40px, filter Jenis).
 
 ## Bukan tujuan (sekarang)
 - Router/URL per seri (tombol back browser).
