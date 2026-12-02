@@ -1,9 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { matchesGroup } from '../../domain/search';
 import { groupBooks, seriesCards, type SeriesCard as Card } from '../../domain/series';
 import type { BookType } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { RenameSeriesDialog } from './RenameSeriesDialog';
 
 const TABS: { type: BookType; label: string }[] = [
   { type: 'komik', label: 'Komik' },
@@ -27,6 +30,10 @@ export function SeriesGrid({ type, onTypeChange, query, status = 'semua', onOpen
   const books = useDataStore((s) => s.books);
   const fronts = useDataStore((s) => s.fronts);
   const lastPublished = useDataStore((s) => s.lastPublished);
+
+  const deleteBooks = useDataStore((s) => s.deleteBooks);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   const cards = useMemo(() => seriesCards(books, fronts, lastPublished), [books, fronts, lastPublished]);
   const groups = useMemo(() => new Map(groupBooks(books)), [books]);
@@ -52,13 +59,43 @@ export function SeriesGrid({ type, onTypeChange, query, status = 'semua', onOpen
         ) : (
           <ul className="volume-grid series-grid">
             {shown.map((c) => (
-              <li key={c.name}>
+              <li key={c.name} className="volume-card">
                 <SeriesCard card={c} cover={c.coverBookId && fronts[c.coverBookId]} onOpen={onOpen} />
+                <span className="row-actions">
+                  <Button variant="ghost" size="sm" onClick={() => setRenaming(c.name)} aria-label={`Edit nama ${c.name}`}>
+                    Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={() => setDeleting(c.name)}
+                    aria-label={`Hapus ${c.name}`}
+                  >
+                    Hapus
+                  </Button>
+                </span>
               </li>
             ))}
           </ul>
         )}
       </TabsContent>
+      {renaming !== null && <RenameSeriesDialog name={renaming} onClose={() => setRenaming(null)} />}
+      {deleting !== null && (
+        <ConfirmDialog
+          open
+          title="Hapus seri"
+          message={`Hapus "${deleting}" beserta semua isinya (${groups.get(deleting)?.length ?? 0} buku)? Buku yang sudah ditata juga hilang dari rak.`}
+          confirmLabel="Hapus"
+          danger
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            const list = groups.get(deleting) ?? [];
+            setDeleting(null);
+            void deleteBooks(list.map((b) => b.id));
+          }}
+        />
+      )}
     </Tabs>
   );
 }
