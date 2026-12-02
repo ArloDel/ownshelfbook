@@ -67,7 +67,7 @@ export function SeriesDetail({ name, onBack }: { name: string; onBack(): void })
         {list.length > 0 && <SpineImageButton name={name} />}
       </header>
 
-      {editing && <BookForm key={editing.id} book={editing} onDone={() => setEditing(null)} />}
+      {editing && books.some((b) => b.id === editing.id) && <BookForm key={editing.id} book={editing} onDone={() => setEditing(null)} />}
 
       {list.length === 0 && <p className="empty">Tidak ada buku lagi di seri ini.</p>}
 

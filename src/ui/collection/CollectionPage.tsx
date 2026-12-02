@@ -113,7 +113,9 @@ export function CollectionPage() {
 
       {panel?.kind === 'add' && <BookForm onDone={() => setPanel(null)} />}
       {panel?.kind === 'series' && <SeriesForm onDone={() => setPanel(null)} />}
-      {panel?.kind === 'edit' && <BookForm key={panel.book.id} book={panel.book} onDone={() => setPanel(null)} />}
+      {panel?.kind === 'edit' && books.some((b) => b.id === panel.book.id) && (
+        <BookForm key={panel.book.id} book={panel.book} onDone={() => setPanel(null)} />
+      )}
 
       {books.length === 0 && !panel && (
         <p className="empty">
