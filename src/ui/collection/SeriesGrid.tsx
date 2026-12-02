@@ -34,7 +34,7 @@ export function SeriesGrid({ type, onTypeChange, query, onOpen }: Props) {
       <TabsList variant="line" aria-label="Jenis" className="gap-4 p-0">
         {TABS.map((t) => (
           <TabsTrigger key={t.type} value={t.type} className="flex-none px-1 data-active:after:bg-primary">
-            {t.label} <small>{found.filter((c) => c.type === t.type).length}</small>
+            {t.label} <small className="text-xs">{found.filter((c) => c.type === t.type).length}</small>
           </TabsTrigger>
         ))}
       </TabsList>

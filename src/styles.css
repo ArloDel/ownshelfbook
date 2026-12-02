@@ -404,6 +404,7 @@
   }
   .volume-card small {
     color: var(--muted-foreground);
+    font-size: var(--text-xs);
   }
   .volume-card small.placed {
     color: var(--primary);
