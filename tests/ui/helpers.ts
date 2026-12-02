@@ -18,6 +18,8 @@ export async function resetAll() {
     unplacedFilter: '',
     collectionQuery: '',
     collectionExact: false,
+    collectionType: 'komik',
+    openSeries: null,
     slotLayer: 'depan',
     exploring: false,
     exploreCard: null,
