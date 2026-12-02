@@ -11,14 +11,15 @@ const KATAKANA = /[゠-ヿ]/g;
 const VOLUME_WORD = '(?:vol|volume|v|no|n|tome|t|band|bd|jilid)';
 const BUNDLE = /omnibus|\bin[- ]1\b|box set/i;
 
-/** Lower case, no accents, letters and digits only, single spaces. Letters of any script stay. */
+/** Lower case, no accents, letters and digits only, single spaces, no "the" past the start. Letters of any script stay. */
 const norm = (s: string) =>
   s
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
+    .trim()
+    .replace(/ the(?= )/g, '');
 
 /**
  * Whether a found title is exactly this volume of this series (or, without a volume, exactly this title).
@@ -35,12 +36,27 @@ export function titleMatches(found: string, name: string, volume: number | undef
   return new RegExp(`^${wanted}(?: ${VOLUME_WORD})? 0*${volume}$`, 'u').test(norm(withoutSubtitle));
 }
 
-interface Doc {
+interface Edition {
   title?: string;
   subtitle?: string;
-  author_name?: string[];
   cover_i?: number;
 }
+
+/** A work, with the one edition of it that fits the search best. */
+interface Doc extends Edition {
+  author_name?: string[];
+  editions?: { docs?: Edition[] };
+}
+
+/** The name can be split: "20th Century Boys" with subtitle "The Perfect Edition, Vol. 1". */
+function editionMatches({ title, subtitle, cover_i }: Edition, name: string, volume: number | undefined): boolean {
+  if (!title || !(cover_i! > 0) || BUNDLE.test(`${title} ${subtitle ?? ''}`)) return false;
+  return titleMatches(title, name, volume) || (!!subtitle && titleMatches(`${title} ${subtitle}`, name, volume));
+}
+
+/** Cover of the matching edition, else of the work: a work can carry the picture of another volume. */
+const coverOf = (d: Doc, name: string, volume: number | undefined) =>
+  [...(d.editions?.docs ?? []), d].find((e) => editionMatches(e, name, volume))?.cover_i;
 
 /** One name holds all words of the other: "Rowling" and "J. K. Rowling". */
 function sameAuthor(a: string, b: string): boolean {
@@ -48,8 +64,11 @@ function sameAuthor(a: string, b: string): boolean {
   return x[0] !== '' && x.every((w) => y.includes(w));
 }
 
-async function search(title: string, f: typeof fetch): Promise<Doc[]> {
-  const params = new URLSearchParams({ title, fields: 'title,subtitle,author_name,cover_i', limit: '20' });
+/** Without `key` Open Library leaves the editions out. */
+const FIELDS = 'key,title,subtitle,author_name,cover_i,editions,editions.key,editions.title,editions.subtitle,editions.cover_i';
+
+async function search(query: { title: string } | { q: string }, f: typeof fetch): Promise<Doc[]> {
+  const params = new URLSearchParams({ ...query, fields: FIELDS, limit: '20' });
   let res: Response;
   try {
     res = await f(`https://openlibrary.org/search.json?${params}`, { signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS) });
@@ -62,23 +81,31 @@ async function search(title: string, f: typeof fetch): Promise<Doc[]> {
 
 /**
  * The URL of a front cover for this book, or null when none is certain enough. Its own ISBN goes first,
- * then series and volume at Open Library, where the cover may be of another country's edition.
+ * then series and volume at Open Library, where the cover may be of another country's edition: first in
+ * titles, then everywhere, because part of the name can be in the subtitle.
  * Rejects with LOOKUP_OFFLINE or LOOKUP_BUSY when the service gives no answer.
  */
-export async function findCover(book: Book, f: typeof fetch = fetch): Promise<string | null> {
+export async function findCover(book: Book, f: typeof fetch = fetch, pauseMs = SEARCH_PAUSE_MS): Promise<string | null> {
   if (book.isbn) {
     const hit = await lookupIsbn(book.isbn, f);
     if (hit?.coverUrl) return hit.coverUrl;
   }
   const { volume, author } = book;
   const name = volume === undefined ? book.title : (book.series ?? book.title);
-  let hits = (await search(volume === undefined ? name : `${name} ${volume}`, f)).filter(
-    (d) => d.title && (d.cover_i ?? 0) > 0 && !BUNDLE.test(`${d.title} ${d.subtitle ?? ''}`) && titleMatches(d.title, name, volume),
-  );
-  if (volume === undefined) {
+  const matching = async (query: Parameters<typeof search>[0]) => {
+    const hits = (await search(query, f)).flatMap((d) => {
+      const cover = coverOf(d, name, volume);
+      return cover ? [{ cover, authors: d.author_name ?? [] }] : [];
+    });
+    if (volume !== undefined) return hits[0];
     // A bare title is shared by many books: the author decides, or there must be just one.
-    if (author) hits = hits.filter((d) => d.author_name?.some((found) => author.split(',').some((a) => sameAuthor(a, found))));
-    else if (hits.length > 1) return null;
+    if (author) return hits.find((h) => h.authors.some((found) => author.split(',').some((a) => sameAuthor(a, found))));
+    return hits.length === 1 ? hits[0] : undefined;
+  };
+  let hit = await matching({ title: volume === undefined ? name : `${name} ${volume}` });
+  if (!hit) {
+    await new Promise((r) => setTimeout(r, pauseMs));
+    hit = await matching({ q: volume === undefined ? name : `${name} vol ${volume}` });
   }
-  return hits.length ? `https://covers.openlibrary.org/b/id/${hits[0].cover_i}-L.jpg` : null;
+  return hit ? `https://covers.openlibrary.org/b/id/${hit.cover}-L.jpg` : null;
 }
