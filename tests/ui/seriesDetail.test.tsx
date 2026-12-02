@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import * as repo from '../../src/persistence/repo';
 import { useDataStore } from '../../src/store/dataStore';
 import { SeriesDetail } from '../../src/ui/collection/SeriesDetail';
 import { resetAll } from './helpers';
@@ -41,7 +42,7 @@ test('volumes up to the last published get an empty box, at most 200 of them', a
   await waitFor(() => expect(cards().at(-1)).toHaveAccessibleName('Vol 6 belum ada'));
   await data().setLastPublished('Naruto', 9999);
   await waitFor(() => expect(cards()).toHaveLength(3 + 200));
-  expect(screen.getByText('9796 volume lain belum ada.')).toBeInTheDocument();
+  expect(screen.getByText('Belum ada juga: vol 204–9999.')).toBeInTheDocument();
 });
 
 test('a single book opens as its own page with one card', async () => {
@@ -59,7 +60,9 @@ test('the back button leaves the series', async () => {
 test('a volume can be edited from its card', async () => {
   const user = await setup();
   await user.click(screen.getByRole('button', { name: 'Edit Naruto 2' }));
-  expect(within(screen.getByRole('form', { name: 'Edit buku' })).getByLabelText('Judul')).toHaveValue('Naruto');
+  expect(within(screen.getByRole('form', { name: 'Edit buku' })).getByLabelText('Volume')).toHaveValue(2);
+  await user.click(screen.getByRole('button', { name: 'Simpan' }));
+  await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
 });
 
 const volumes = () => data().books.filter((b) => b.series === 'Naruto').map((b) => b.volume);
@@ -100,4 +103,43 @@ test('clearing the selection keeps the books', async () => {
   await user.click(screen.getByRole('button', { name: 'Batal pilih' }));
   expect(screen.getByRole('checkbox', { name: 'Pilih Naruto 1' })).not.toBeChecked();
   expect(volumes()).toEqual([1, 2, 4]);
+});
+
+test('deleting a book closes its open edit form', async () => {
+  const user = await setup();
+  await user.click(screen.getByRole('button', { name: 'Edit Naruto 2' }));
+  await user.click(screen.getByRole('button', { name: 'Hapus Naruto 2' }));
+  await user.click(confirm());
+  await waitFor(() => expect(volumes()).toEqual([1, 4]));
+  expect(screen.queryByRole('form')).not.toBeInTheDocument();
+});
+
+test('books stand in order: without a number first, then volume 0, 1 and up', async () => {
+  await setup();
+  await data().addBook({ title: 'Aaa', series: 'Naruto', volume: 0, type: 'komik' });
+  await data().addBook({ title: 'Zzz', series: 'Naruto', type: 'komik' });
+  await waitFor(() =>
+    expect(cards().map((c) => c.getAttribute('aria-label'))).toEqual(['Zzz', 'Aaa 0', 'Naruto 1', 'Naruto 2', 'Vol 3 belum ada', 'Naruto 4']),
+  );
+});
+
+test('cancelling a delete keeps the books and the selection', async () => {
+  const user = await setup();
+  await user.click(screen.getByRole('checkbox', { name: 'Pilih semua Naruto' }));
+  await user.click(screen.getByRole('button', { name: 'Hapus 3 buku' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Batal' }));
+  expect(volumes()).toEqual([1, 2, 4]);
+  expect(screen.getByRole('region', { name: 'Buku dipilih' })).toHaveTextContent('3 dipilih');
+});
+
+test('a delete that cannot be saved keeps the books and the selection', async () => {
+  const user = await setup();
+  vi.spyOn(repo, 'deleteBooks').mockRejectedValueOnce(new Error('closed'));
+  await user.click(screen.getByRole('checkbox', { name: 'Pilih Naruto 1' }));
+  await user.click(screen.getByRole('button', { name: 'Hapus 1 buku' }));
+  await user.click(confirm());
+  await waitFor(() => expect(data().error).not.toBeNull());
+  expect(volumes()).toEqual([1, 2, 4]);
+  expect(screen.getByRole('region', { name: 'Buku dipilih' })).toHaveTextContent('1 dipilih');
+  data().clearError();
 });

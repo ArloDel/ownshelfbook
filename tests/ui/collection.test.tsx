@@ -168,3 +168,14 @@ test('a volume past 9999 is refused, for a new book and for an edit', async () =
   expect(await screen.findByText('Nomor volume maksimal 9999')).toBeInTheDocument();
   expect(useDataStore.getState().books.map((b) => b.volume)).toEqual([1]);
 });
+
+test('deleting a book closes its open edit form', async () => {
+  await useDataStore.getState().addBook({ title: 'Bleach', type: 'komik' });
+  const user = userEvent.setup();
+  render(<CollectionPage />);
+  await user.click(screen.getByRole('button', { name: 'Edit Bleach' }));
+  await user.click(screen.getByRole('button', { name: 'Hapus Bleach' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Hapus' }));
+  await vi.waitFor(() => expect(useDataStore.getState().books).toEqual([]));
+  expect(screen.queryByRole('form')).not.toBeInTheDocument();
+});
