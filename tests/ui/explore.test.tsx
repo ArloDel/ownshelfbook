@@ -24,22 +24,20 @@ test('no card when nothing is pointed at', () => {
   expect(screen.queryByRole('status', { name: 'Buku ditunjuk' })).not.toBeInTheDocument();
 });
 
-test('the card shows the front cover of that very book, and none when it has none', async () => {
-  const [v1, v2] = await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 2 });
-  await useDataStore.getState().setFront(v1.id, 'data:image/webp;base64,V1');
-  useUiStore.setState({ exploring: true, exploreCard: { bookId: v1.id, x: 100, y: 80, pinned: false } });
-  const { rerender } = render(<ExploreCard />);
-  expect(screen.getByAltText('Sampul Naruto 1')).toHaveAttribute('src', 'data:image/webp;base64,V1');
-  useUiStore.setState({ exploreCard: { bookId: v2.id, x: 100, y: 80, pinned: false } });
-  rerender(<ExploreCard />);
+test('the card has no picture: the book itself shows its cover', async () => {
+  const book = await useDataStore.getState().addBook({ title: 'A', type: 'buku' });
+  await useDataStore.getState().setFront(book.id, 'data:image/webp;base64,V1');
+  useUiStore.setState({ exploring: true, exploreCard: { bookId: book.id, x: 100, y: 80, pinned: false } });
+  render(<ExploreCard />);
+  expect(screen.getByRole('status', { name: 'Buku ditunjuk' })).toHaveTextContent('A');
   expect(screen.queryByRole('img')).not.toBeInTheDocument();
 });
 
-test('low on the screen the card opens upwards, so a tall cover is not cut off', async () => {
+test('the card is told its point; the stylesheet keeps it on the screen, whatever its size', async () => {
   const book = await useDataStore.getState().addBook({ title: 'A', type: 'buku' });
-  useUiStore.setState({ exploring: true, exploreCard: { bookId: book.id, x: 100, y: window.innerHeight - 20, pinned: false } });
+  useUiStore.setState({ exploring: true, exploreCard: { bookId: book.id, x: 400, y: 5000, pinned: false } });
   render(<ExploreCard />);
-  const card = screen.getByRole('status', { name: 'Buku ditunjuk' });
-  expect(card.style.top).toBe('');
-  expect(card.style.bottom).toBe('32px');
+  const { style } = screen.getByRole('status', { name: 'Buku ditunjuk' });
+  expect(style.getPropertyValue('--x')).toBe('400px');
+  expect(style.getPropertyValue('--y')).toBe('5000px');
 });

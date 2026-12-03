@@ -24,6 +24,11 @@ export function splitByCover(placed: PlacedBook[], covers: Record<string, string
   return { plain, covered };
 }
 
+/** The pictures on a book: the spine image belongs to the series, the front cover to the book itself. */
+export function picturesOf(book: Book, covers: Record<string, string>, fronts: Record<string, string>): { spine?: string; front?: string } {
+  return { spine: covers[seriesKey(book)], front: fronts[book.id] };
+}
+
 /** On a spine with an image, the volume number is what tells volumes apart. */
 export function spineLabelText(book: Book, hasCover: boolean): string {
   return hasCover && book.volume !== undefined ? String(book.volume) : bookLabel(book);

@@ -4,14 +4,12 @@ import { Vector3 } from 'three';
 import { shelfSize } from '../../domain/shelves';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
+import { prefersReducedMotion } from './motion';
 
 const DURATION = 0.7;
 
 /** Seconds for the camera flight; 0 = jump straight there. */
 export const focusDuration = (reducedMotion: boolean) => (reducedMotion ? 0 : DURATION);
-
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 interface Controls {
   target: Vector3;

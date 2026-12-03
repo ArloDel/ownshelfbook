@@ -8,7 +8,7 @@ Setelah rak ditata, pemilik ingin **menikmati hasilnya** seperti berdiri dan ber
 - Saat Jelajahi: top bar, panel, toolbar, dan keterangan disembunyikan; hanya tombol Keluar dan petunjuk singkat.
 - Kamera di **tinggi mata 160 cm**; berjalan dengan **W A S D / panah**, **Shift** berlari; **seret** untuk menoleh; **klik/ketuk lantai** untuk berjalan ke titik itu.
 - **Tidak menembus** dinding atau rak.
-- **Arahkan kursor** ke buku → kartu kecil (judul+volume, penulis bila ada, posisi) dan buku sedikit menyala; **klik buku** → kartu tetap tampil sampai klik di tempat lain.
+- **Arahkan kursor** ke buku → kartu kecil (judul+volume, penulis bila ada, posisi) dan buku keluar dari rak menampilkan sampulnya (sejak 2026-12-03); **klik buku** → kartu tetap tampil sampai klik di tempat lain.
 - Bekerja dengan mouse+keyboard dan layar sentuh (ketuk lantai = jalan, seret = menoleh, ketuk buku = kartu).
 
 ## Bukan tujuan
@@ -61,6 +61,8 @@ Setelah rak ditata, pemilik ingin **menikmati hasilnya** seperti berdiri dan ber
 - Rak: tapak berputar tiap rak (OBB) diperbesar radius; posisi baru yang masuk ke tapak dibatalkan per sumbu (geser menyusuri sisi, tidak berhenti total). Semua rak menahan, termasuk rak dinding.
 
 ### Melihat buku
+> Diperbarui 2026-12-03, lihat [task buku keluar dari rak](../plans/2026-12-02-explore-pull-out.md): buku yang ditunjuk keluar dari rak dan memutar sampulnya ke depan, bukan lagi dicerahkan. Kartu tergantung di bawah kaki buku, tidak lagi mengikuti kursor. Menunjuk diabaikan selama menoleh dengan seret. Deteksi kursor memakai mesh tak terlihat, bukan mesh buku.
+
 - Saat Jelajahi, mesh buku utama boleh di-raycast; `instanceId` → buku. Hover → kartu kecil mengikuti kursor (judul+volume, penulis bila ada, `placementLabel`), buku tersebut dinaikkan kecerahannya. Sorotan hover **terpisah** dari `highlightBookId` pencarian (tidak memakai kuning dan tidak mengubah pengelompokan punggung bergambar). *(Keputusan pembangun.)* Klik buku → kartu "dipin" di posisi itu sampai klik lantai, badan rak, atau tempat kosong, atau Esc pertama (Esc kedua keluar).
 - Di layar sentuh: ketuk buku = pin kartu.
 
