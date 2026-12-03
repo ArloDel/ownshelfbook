@@ -1,11 +1,7 @@
+import type { CSSProperties } from 'react';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
 import { bookLabel, placementLabel } from '../common/labels';
-
-const GAP = 12;
-/** Half the widest card (16rem), and room for its tallest text. */
-const HALF_WIDTH = 136;
-const HEIGHT = 110;
 
 /**
  * The small card under the book being pointed at while exploring: under its foot, so neither its cover
@@ -21,10 +17,7 @@ export function ExploreCard() {
       role="status"
       aria-label="Buku ditunjuk"
       className={card.pinned ? 'explore-card pinned' : 'explore-card'}
-      style={{
-        left: Math.max(HALF_WIDTH, Math.min(card.x, window.innerWidth - HALF_WIDTH)),
-        top: Math.max(0, Math.min(card.y + GAP, window.innerHeight - HEIGHT)),
-      }}
+      style={{ '--x': `${card.x}px`, '--y': `${card.y}px` } as CSSProperties}
     >
       <strong>{bookLabel(book)}</strong>
       {book.author && <span>{book.author}</span>}
