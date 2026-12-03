@@ -3,6 +3,8 @@ import type { PlacedBook } from './BooksMesh';
 
 /** The first part of the way is sliding out, the rest is turning the cover to the front. */
 const SLIDE_PART = 0.5;
+/** How far a turning book rises, as a part of its height: the spines beside it stay in view. */
+const LIFT = 0.5;
 /** Air (cm) between the shelf and the turning book. */
 const CLEAR_CM = 0.5;
 
@@ -34,14 +36,15 @@ export function pulledPose(p: PlacedBook, t: number): Pose {
   const [x, y, z] = p.local;
   // Books are drawn thinner where the shelf is short of room; outside it they get their own depth back.
   const fullDepth = BOOK_DEPTH[p.book.type];
-  // Far enough that the corners clear the shelf while the book turns.
-  const outZ = p.shelf.depthCm / 2 + Math.hypot(w, fullDepth) / 2 + CLEAR_CM;
+  const angle = turn === 0 ? 0 : (-Math.PI / 2) * turn;
+  // As close to the shelf as the book's corners allow at this angle.
+  const outZ = p.shelf.depthCm / 2 + (fullDepth * Math.cos(angle) - w * Math.sin(angle)) / 2 + CLEAR_CM;
   const tilt = p.tilt * (1 - slide);
   const halfHeight = (a: number) => (w * Math.sin(a) + h * Math.cos(a)) / 2;
   return {
     // Straightening up, a leaning book keeps its foot on the board.
-    position: [x, y - halfHeight(p.tilt) + halfHeight(tilt), mix(z, outZ, slide)],
-    rotation: [0, turn === 0 ? 0 : (-Math.PI / 2) * turn, tilt],
+    position: [x, y - halfHeight(p.tilt) + halfHeight(tilt) + h * LIFT * turn, mix(z, outZ, slide)],
+    rotation: [0, angle, tilt],
     size: [w, h, mix(d, fullDepth, slide)],
   };
 }
