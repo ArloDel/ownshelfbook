@@ -2,7 +2,7 @@ import { Text } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useUiStore } from '../../store/uiStore';
 import { hitFirst, isClick, isDragging } from './clicks';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Color, InstancedMesh, Matrix4, Object3D, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
 import { seriesKey } from '../../domain/covers';
 import { booksInSlot } from '../../domain/placement';
@@ -376,50 +376,53 @@ function SpineLabels({ placed, shelves, covers }: { placed: PlacedBook[]; shelve
     <>
       {placed
         .filter((p) => near.has(p.shelf.id) && p.size[0] >= 1)
-        .map((p) => {
-          const hasCover = !!covers[seriesKey(p.book)];
-          const text = spineLabelText(p.book, hasCover);
-          const at: [number, number, number] = [p.shelf.position.x, p.shelf.elevationCm, p.shelf.position.z];
-          const turn = (p.shelf.rotationY * Math.PI) / 180;
-          if (hasCover && p.book.volume !== undefined) {
-            // Volume number, upright near the foot of the spine, on a dark band so it reads over the picture.
-            const size = volumeFontSize(p.size[0], text);
-            return (
-              <group key={p.book.id} position={at} rotation-y={turn}>
-                <group position={[p.local[0], p.local[1], p.local[2] + p.size[2] / 2 + 0.06]} rotation-z={p.tilt}>
-                  <mesh position={[0, -p.size[1] * 0.35, 0]}>
-                    <planeGeometry args={[p.size[0] * 0.92, size * 1.3]} />
-                    <meshBasicMaterial color="#000000" transparent opacity={0.6} />
-                  </mesh>
-                  <Text position={[0, -p.size[1] * 0.35, 0.02]} fontSize={size} color="#ffffff" anchorX="center" anchorY="middle">
-                    {text}
-                  </Text>
-                </group>
-              </group>
-            );
-          }
-          return (
-            <group key={p.book.id} position={at} rotation-y={turn}>
-              <Text
-                position={[p.local[0], p.local[1], p.local[2] + p.size[2] / 2 + 0.05]}
-                rotation-z={p.tilt - Math.PI / 2}
-                fontSize={Math.min(p.size[0] * 0.55, 1.4)}
-                maxWidth={p.size[1] - 2.6}
-                color={readableOn(p.book.color)}
-                anchorX="center"
-                anchorY="middle"
-                overflowWrap="break-word"
-                whiteSpace="nowrap"
-                clipRect={[-(p.size[1] - 2.6) / 2, -p.size[0], (p.size[1] - 2.6) / 2, p.size[0]]}
-              >
-                {text}
-              </Text>
-            </group>
-          );
-        })}
+        .map((p) => (
+          <SpineLabel key={p.book.id} p={p} hasCover={!!covers[seriesKey(p.book)]} />
+        ))}
     </>
   );
 }
+
+const SpineLabel = memo(function SpineLabel({ p, hasCover }: { p: PlacedBook; hasCover: boolean }) {
+  const text = spineLabelText(p.book, hasCover);
+  const at: [number, number, number] = [p.shelf.position.x, p.shelf.elevationCm, p.shelf.position.z];
+  const turn = (p.shelf.rotationY * Math.PI) / 180;
+  if (hasCover && p.book.volume !== undefined) {
+    // Volume number, upright near the foot of the spine, on a dark band so it reads over the picture.
+    const size = volumeFontSize(p.size[0], text);
+    return (
+      <group position={at} rotation-y={turn}>
+        <group position={[p.local[0], p.local[1], p.local[2] + p.size[2] / 2 + 0.06]} rotation-z={p.tilt}>
+          <mesh position={[0, -p.size[1] * 0.35, 0]}>
+            <planeGeometry args={[p.size[0] * 0.92, size * 1.3]} />
+            <meshBasicMaterial color="#000000" transparent opacity={0.6} />
+          </mesh>
+          <Text position={[0, -p.size[1] * 0.35, 0.02]} fontSize={size} color="#ffffff" anchorX="center" anchorY="middle">
+            {text}
+          </Text>
+        </group>
+      </group>
+    );
+  }
+  return (
+    <group position={at} rotation-y={turn}>
+      <Text
+        position={[p.local[0], p.local[1], p.local[2] + p.size[2] / 2 + 0.05]}
+        rotation-z={p.tilt - Math.PI / 2}
+        fontSize={Math.min(p.size[0] * 0.55, 1.4)}
+        maxWidth={p.size[1] - 2.6}
+        color={readableOn(p.book.color)}
+        anchorX="center"
+        anchorY="middle"
+        overflowWrap="break-word"
+        whiteSpace="nowrap"
+        clipRect={[-(p.size[1] - 2.6) / 2, -p.size[0], (p.size[1] - 2.6) / 2, p.size[0]]}
+      >
+        {text}
+      </Text>
+    </group>
+  );
+});
 
 /** Title and volume printed on plain open covers, only on shelves close to the camera. */
 function SideLabels({ items, shelves }: { items: PlacedBook[]; shelves: Shelf[] }) {
@@ -428,44 +431,44 @@ function SideLabels({ items, shelves }: { items: PlacedBook[]; shelves: Shelf[] 
     <>
       {items
         .filter((p) => near.has(p.shelf.id))
-        .map((p) => {
-          const [w, h, d] = p.size;
-          const { title, volume } = sideLabel(p.book);
-          const color = readableOn(p.book.color);
-          const room = d - 2.4;
-          return (
-            <group
-              key={p.book.id}
-              position={[p.shelf.position.x, p.shelf.elevationCm, p.shelf.position.z]}
-              rotation-y={(p.shelf.rotationY * Math.PI) / 180}
-            >
-              <group position={p.local} rotation-z={p.tilt}>
-                {/* A quarter turn faces the text right, reading from the spine edge backwards. */}
-                <group position={[w / 2 + 0.06, 0, 0]} rotation-y={Math.PI / 2}>
-                  <Text
-                    position={[0, h * 0.25, 0]}
-                    fontSize={Math.min(1.6, room * 0.16)}
-                    maxWidth={room}
-                    textAlign="center"
-                    color={color}
-                    anchorX="center"
-                    anchorY="middle"
-                  >
-                    {title}
-                  </Text>
-                  {volume && (
-                    <Text position={[0, -h * 0.3, 0]} fontSize={Math.min(1.1, room * 0.11)} color={color} anchorX="center" anchorY="middle">
-                      {volume}
-                    </Text>
-                  )}
-                </group>
-              </group>
-            </group>
-          );
-        })}
+        .map((p) => (
+          <SideLabel key={p.book.id} p={p} />
+        ))}
     </>
   );
 }
+
+const SideLabel = memo(function SideLabel({ p }: { p: PlacedBook }) {
+  const [w, h, d] = p.size;
+  const { title, volume } = sideLabel(p.book);
+  const color = readableOn(p.book.color);
+  const room = d - 2.4;
+  return (
+    <group position={[p.shelf.position.x, p.shelf.elevationCm, p.shelf.position.z]} rotation-y={(p.shelf.rotationY * Math.PI) / 180}>
+      <group position={p.local} rotation-z={p.tilt}>
+        {/* A quarter turn faces the text right, reading from the spine edge backwards. */}
+        <group position={[w / 2 + 0.06, 0, 0]} rotation-y={Math.PI / 2}>
+          <Text
+            position={[0, h * 0.25, 0]}
+            fontSize={Math.min(1.6, room * 0.16)}
+            maxWidth={room}
+            textAlign="center"
+            color={color}
+            anchorX="center"
+            anchorY="middle"
+          >
+            {title}
+          </Text>
+          {volume && (
+            <Text position={[0, -h * 0.3, 0]} fontSize={Math.min(1.1, room * 0.11)} color={color} anchorX="center" anchorY="middle">
+              {volume}
+            </Text>
+          )}
+        </group>
+      </group>
+    </group>
+  );
+});
 
 function readableOn(hex: string): string {
   tmp.set(hex);
