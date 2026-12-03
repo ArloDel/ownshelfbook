@@ -9,7 +9,7 @@ import { booksInSlot } from '../../domain/placement';
 import { canDoubleStack, columnCount, riserOf, slotRect } from '../../domain/shelves';
 import type { Book, Layer, Shelf } from '../../domain/types';
 import { BOOK_DEPTH, bandColor, heightFactor, leanBook, spineBands, type Band } from './bookLook';
-import { sideFrame, sideLabel, splitByCover, splitSides, spineLabelText, volumeFontSize } from './covers3d';
+import { picturesOf, sideFrame, sideLabel, splitByCover, splitSides, spineLabelText, volumeFontSize } from './covers3d';
 import { backBookDepth, backBookZ, backSpace, riserBox } from './layers';
 import { layoutBooksInSlot, type SlotBox } from './layout';
 import { prefersReducedMotion } from './motion';
@@ -233,8 +233,7 @@ export function BooksMesh({
             key={p.book.id}
             p={p}
             out={p.book.id === pointedId}
-            spine={covers[seriesKey(p.book)]}
-            front={fronts[p.book.id]}
+            {...picturesOf(p.book, covers, fronts)}
             highlighted={p.book.id === highlightId}
             onBack={onBack}
           />
