@@ -1,7 +1,7 @@
 import { Text } from '@react-three/drei';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useUiStore } from '../../store/uiStore';
-import { hitFirst, isClick } from './clicks';
+import { hitFirst, isClick, isDragging } from './clicks';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Color, InstancedMesh, Matrix4, Object3D, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
 import { seriesKey } from '../../domain/covers';
@@ -202,6 +202,7 @@ export function BooksMesh({
 
   const bookAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.instanceId === undefined ? undefined : placed[e.instanceId]?.book);
   const onMove = (e: ThreeEvent<PointerEvent>) => {
+    if (isDragging(e)) return;
     const book = bookAt(e);
     // A book behind a shelf board is not pointed at through it.
     if (!book || !hitFirst(e)) return;
