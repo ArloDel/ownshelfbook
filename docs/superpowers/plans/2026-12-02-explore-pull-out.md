@@ -35,9 +35,9 @@ Di mode Jelajahi, setiap kursor mengarah ke sebuah buku (volume dari seri), buku
 ## Task
 Urut pengerjaan. T1 dan T2 tidak saling bergantung; sisanya berurutan.
 
-### T1. Deteksi kursor yang stabil — sedang
-- [ ] `test:` lalu `feat:` menunjuk diabaikan selama tombol mouse ditekan (sedang menoleh).
-- [ ] `refactor:` mesh deteksi tak terlihat di posisi asal buku, terpisah dari mesh yang digambar.
+### T1. Deteksi kursor yang stabil — sedang — selesai 2026-12-03
+- [x] `test:` lalu `feat:` menunjuk diabaikan selama tombol mouse ditekan (sedang menoleh).
+- [x] `refactor:` mesh deteksi tak terlihat di posisi asal buku, terpisah dari mesh yang digambar.
 - Rinci:
   - `isDragging(e: { nativeEvent: { buttons: number } }): boolean` di `clicks.ts`. `onMove` berhenti bila benar. Kartu yang sudah tampil hilang lewat `onOut` saat kursor meninggalkan bukunya, jadi klik yang sedikit goyang tidak membuat kartu kedip.
   - `BookPicker({ placed })` di `BooksMesh.tsx`: `InstancedMesh` dengan `visible={false}` (R3F tetap mendeteksinya), hanya dipasang saat `pickable`. Mesh badan buku selalu `raycast` kosong.
