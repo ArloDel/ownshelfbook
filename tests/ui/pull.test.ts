@@ -4,7 +4,7 @@ import { placeBooks } from '../../src/domain/placement';
 import { createShelf } from '../../src/domain/shelves';
 import type { Layer } from '../../src/domain/types';
 import { placedBookBoxes, type PlacedBook } from '../../src/ui/scene/BooksMesh';
-import { pulledPose } from '../../src/ui/scene/pull';
+import { pulledPose, stepPull } from '../../src/ui/scene/pull';
 import { PLAYER_RADIUS_CM } from '../../src/ui/scene/walk';
 
 const shelf = createShelf('rak-buku', 'R');
@@ -87,4 +87,16 @@ test('a time outside 0..1 counts as the nearest end', () => {
   const p = front();
   expect(pulledPose(p, -1)).toEqual(pulledPose(p, 0));
   expect(pulledPose(p, 2)).toEqual(pulledPose(p, 1));
+});
+
+test('a book takes 0.3 s to come out and 0.2 s to go back, and stops at the ends', () => {
+  expect(stepPull(0, true, 0.15, false)).toBeCloseTo(0.5);
+  expect(stepPull(0.9, true, 0.15, false)).toBe(1);
+  expect(stepPull(1, false, 0.1, false)).toBeCloseTo(0.5);
+  expect(stepPull(0.1, false, 0.1, false)).toBe(0);
+});
+
+test('with less motion a book is out or back at once', () => {
+  expect(stepPull(0, true, 0.001, true)).toBe(1);
+  expect(stepPull(1, false, 0.001, true)).toBe(0);
 });
