@@ -1,10 +1,10 @@
-import { Euler, Vector3 } from 'three';
+import { Euler, PerspectiveCamera, Vector3 } from 'three';
 import { createBook } from '../../src/domain/books';
 import { placeBooks } from '../../src/domain/placement';
 import { createShelf } from '../../src/domain/shelves';
 import type { Layer } from '../../src/domain/types';
 import { placedBookBoxes, type PlacedBook } from '../../src/ui/scene/BooksMesh';
-import { pulledPose, stepPull } from '../../src/ui/scene/pull';
+import { footOnScreen, pulledPose, stepPull } from '../../src/ui/scene/pull';
 import { PLAYER_RADIUS_CM } from '../../src/ui/scene/walk';
 
 const shelf = createShelf('rak-buku', 'R');
@@ -106,4 +106,42 @@ test('in the end the cover hangs close to the shelf, above the lower half of the
   const pose = pulledPose(p, 1);
   expect(pose.position[1] - pose.size[1] / 2).toBeGreaterThanOrEqual(p.local[1]);
   expect(pose.position[2] - reach(pose) - FRONT_EDGE).toBeLessThan(1);
+});
+
+describe('the foot of a book on the screen', () => {
+  const SCREEN = { left: 10, top: 20, width: 800, height: 600 };
+  /** A camera in metres, 1 m in front of the foot of `p`, looking along -z or +z. */
+  const cameraAt = (x: number, y: number, z: number, yaw = 0) => {
+    const c = new PerspectiveCamera(50, 800 / 600, 0.05, 100);
+    c.position.set(x, y, z);
+    c.rotation.set(0, yaw, 0);
+    c.updateMatrixWorld();
+    return c;
+  };
+  const p = front();
+  const footY = p.local[1] - p.size[1] / 2;
+
+  test('straight ahead it is the middle of the canvas', () => {
+    const at = footOnScreen(p, cameraAt(p.local[0] / 100, footY / 100, FRONT_EDGE / 100 + 1), SCREEN)!;
+    expect(at.x).toBeCloseTo(410);
+    expect(at.y).toBeCloseTo(320);
+  });
+
+  test('seen from higher up it is lower on the screen', () => {
+    const at = footOnScreen(p, cameraAt(p.local[0] / 100, footY / 100 + 0.2, FRONT_EDGE / 100 + 1), SCREEN)!;
+    expect(at.y).toBeGreaterThan(320);
+  });
+
+  test('it follows a shelf that is moved, raised and turned', () => {
+    const turned = { ...p, shelf: { ...shelf, position: { x: 100, z: 50 }, elevationCm: 30, rotationY: 90 } };
+    // Turned a quarter, the front edge faces +x and the shelf's right side points to -z.
+    const camera = cameraAt((100 + FRONT_EDGE) / 100 + 1, (30 + footY) / 100, (50 - p.local[0]) / 100, Math.PI / 2);
+    const at = footOnScreen(turned, camera, SCREEN)!;
+    expect(at.x).toBeCloseTo(410);
+    expect(at.y).toBeCloseTo(320);
+  });
+
+  test('there is none when the foot is behind the camera', () => {
+    expect(footOnScreen(p, cameraAt(p.local[0] / 100, footY / 100, FRONT_EDGE / 100 + 1, Math.PI), SCREEN)).toBeNull();
+  });
 });

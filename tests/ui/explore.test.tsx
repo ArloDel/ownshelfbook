@@ -24,22 +24,27 @@ test('no card when nothing is pointed at', () => {
   expect(screen.queryByRole('status', { name: 'Buku ditunjuk' })).not.toBeInTheDocument();
 });
 
-test('the card shows the front cover of that very book, and none when it has none', async () => {
-  const [v1, v2] = await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 2 });
-  await useDataStore.getState().setFront(v1.id, 'data:image/webp;base64,V1');
-  useUiStore.setState({ exploring: true, exploreCard: { bookId: v1.id, x: 100, y: 80, pinned: false } });
-  const { rerender } = render(<ExploreCard />);
-  expect(screen.getByAltText('Sampul Naruto 1')).toHaveAttribute('src', 'data:image/webp;base64,V1');
-  useUiStore.setState({ exploreCard: { bookId: v2.id, x: 100, y: 80, pinned: false } });
-  rerender(<ExploreCard />);
+test('the card has no picture: the book itself shows its cover', async () => {
+  const book = await useDataStore.getState().addBook({ title: 'A', type: 'buku' });
+  await useDataStore.getState().setFront(book.id, 'data:image/webp;base64,V1');
+  useUiStore.setState({ exploring: true, exploreCard: { bookId: book.id, x: 100, y: 80, pinned: false } });
+  render(<ExploreCard />);
+  expect(screen.getByRole('status', { name: 'Buku ditunjuk' })).toHaveTextContent('A');
   expect(screen.queryByRole('img')).not.toBeInTheDocument();
 });
 
-test('low on the screen the card opens upwards, so a tall cover is not cut off', async () => {
+test('the card hangs under its point and stays on the screen', async () => {
   const book = await useDataStore.getState().addBook({ title: 'A', type: 'buku' });
-  useUiStore.setState({ exploring: true, exploreCard: { bookId: book.id, x: 100, y: window.innerHeight - 20, pinned: false } });
-  render(<ExploreCard />);
-  const card = screen.getByRole('status', { name: 'Buku ditunjuk' });
-  expect(card.style.top).toBe('');
-  expect(card.style.bottom).toBe('32px');
+  const at = (x: number, y: number) => {
+    useUiStore.setState({ exploring: true, exploreCard: { bookId: book.id, x, y, pinned: false } });
+    const { unmount } = render(<ExploreCard />);
+    const { left, top } = screen.getByRole('status', { name: 'Buku ditunjuk' }).style;
+    unmount();
+    return [parseFloat(left), parseFloat(top)];
+  };
+  expect(at(400, 80)).toEqual([400, 92]);
+  // Half of the widest card (16rem) fits on either side of `left`.
+  expect(at(-50, 80)[0]).toBeGreaterThanOrEqual(128);
+  expect(at(5000, 80)[0]).toBeLessThanOrEqual(window.innerWidth - 128);
+  expect(at(400, 5000)[1]).toBeLessThanOrEqual(window.innerHeight - 90);
 });
