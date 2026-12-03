@@ -3,7 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useUiStore } from '../../store/uiStore';
 import { hitFirst, isClick, isDragging } from './clicks';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Color, Group, InstancedMesh, Matrix4, Object3D, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
+import { Color, Group, InstancedMesh, Matrix4, Object3D, SRGBColorSpace, Texture, TextureLoader, Vector3 } from 'three';
 import { seriesKey } from '../../domain/covers';
 import { booksInSlot } from '../../domain/placement';
 import { canDoubleStack, columnCount, riserOf, slotRect } from '../../domain/shelves';
@@ -388,12 +388,18 @@ function CoveredSpines({
 }) {
   const ref = useRef<InstancedMesh>(null);
   const capacity = Math.max(1, items.length);
-  const texture = useMemo(() => {
-    const t = new TextureLoader().load(image);
+  // Null until the picture is there: the book shows its own colour instead of a black or white flash.
+  const [texture, setTexture] = useState<Texture | null>(null);
+  useEffect(() => {
+    let wanted = true;
+    const t = new TextureLoader().load(image, () => wanted && setTexture(t));
     t.colorSpace = SRGBColorSpace;
-    return t;
+    return () => {
+      wanted = false;
+      setTexture(null);
+      t.dispose();
+    };
   }, [image]);
-  useEffect(() => () => texture.dispose(), [texture]);
 
   useLayoutEffect(() => {
     const mesh = ref.current;
@@ -421,7 +427,9 @@ function CoveredSpines({
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [items, highlightId, face, away]);
+  }, [items, highlightId, face, away, texture]);
+
+  if (!texture) return null;
 
   return (
     <instancedMesh key={capacity} ref={ref} args={[undefined, undefined, capacity]} raycast={() => null}>
