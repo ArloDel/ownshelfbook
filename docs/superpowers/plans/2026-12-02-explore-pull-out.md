@@ -1,6 +1,6 @@
 # Buku keluar dari rak saat Jelajahi — task
 
-> Status: **sedang dikerjakan.** Pemilik memilih pendekatan A (2026-12-02). Usulan perilaku dipakai sejak pemilik meminta T1 dikerjakan (2026-12-03).
+> Status: **selesai 2026-12-03.** Pemilik memilih pendekatan A (2026-12-02). Usulan perilaku dipakai sejak pemilik meminta T1 dikerjakan (2026-12-03).
 
 ## Permintaan pemilik
 Di mode Jelajahi, setiap kursor mengarah ke sebuah buku (volume dari seri), buku itu seperti keluar dari rak dan menampilkan sampul depannya, beserta info seperti sekarang.
@@ -81,10 +81,14 @@ Urut pengerjaan. T1 dan T2 tidak saling bergantung; sisanya berurutan.
   - `ExploreCard` berpusat di bawah titik itu dan tidak keluar layar. Di bawah kaki buku, kartu tidak menutup sampul maupun punggung tetangga yang sengaja dibiarkan terlihat.
 - Bergantung pada T3.
 
-### T6. Pemeriksaan dan dokumentasi — sedang
-- [ ] Browser: sapu cepat satu baris, buku miring, lapisan belakang, rak dinding, rak diputar, rak paling atas/bawah, kamera sangat dekat, dan layar sentuh.
-- [ ] Kelancaran dengan ratusan buku.
-- [ ] `docs:` perbarui spesifikasi Jelajahi dan backlog.
+### T6. Pemeriksaan dan dokumentasi — sedang — selesai 2026-12-03
+- [x] Browser: sapu cepat satu baris, buku miring, lapisan belakang, rak dinding, rak diputar, rak paling atas/bawah, kamera sangat dekat, dan layar sentuh.
+- [x] Kelancaran dengan ratusan buku.
+- [x] `docs:` perbarui spesifikasi Jelajahi dan backlog.
+- Hasil:
+  - Gerak dikurangi diuji dengan mengganti jawaban `matchMedia`, dan layar sentuh dengan event sentuh buatan; belum di HP sungguhan.
+  - 1.024 buku, mode dev, waktu CPU (median): ganti buku 19 ms (`main` sebelum efek ini: 39 ms), satu frame 9 ms (`main`: 7 ms). Jumlah frame per detik yang sebenarnya belum diukur, karena panel uji ditahan saat tersembunyi.
+  - Batas yang dibiarkan: buku yang jauh lebih tebal dari 5 cm bisa sangat dekat ke kamera yang menempel rak; sampul ditarik pas ke ukuran buku.
 
 ## Bukan tujuan
 - Membuka halaman buku, memutar buku dengan tangan, atau suara.
