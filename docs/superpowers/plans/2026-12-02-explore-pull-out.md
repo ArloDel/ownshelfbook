@@ -67,10 +67,10 @@ Urut pengerjaan. T1 dan T2 tidak saling bergantung; sisanya berurutan.
   - Lapisan belakang: menembus barisan depan hanya sekejap; dibiarkan.
 - Bergantung pada T1 dan T2.
 
-### T4. Isi sampul — kecil
-- [ ] `feat:` sampul buku itu sendiri; tampil polos sampai gambarnya selesai dimuat, tanpa kilatan hitam/putih. Berlaku juga untuk gambar punggung buku yang keluar.
-- [ ] `feat:` cadangan tanpa sampul memakai `sideFrame` dan `sideLabel` yang sudah ada.
-- [ ] Tekstur dibuang sesudah buku kembali.
+### T4. Isi sampul — kecil — selesai 2026-12-03
+- [x] `feat:` sampul buku itu sendiri; tampil polos sampai gambarnya selesai dimuat, tanpa kilatan hitam/putih. Berlaku juga untuk gambar punggung buku yang keluar.
+- [x] `feat:` cadangan tanpa sampul memakai `sideFrame` dan `sideLabel` yang sudah ada.
+- [x] Tekstur dibuang sesudah buku kembali.
 - Bergantung pada T3.
 
 ### T5. Kartu info — kecil
