@@ -4,7 +4,7 @@ import type { BookType, Layer, SlotRef } from '../domain/types';
 export type Page = 'room' | 'collection';
 export type Mode = 'tata' | 'isi';
 
-/** The card for the book being pointed at while exploring; `pinned` keeps it after the pointer leaves. */
+/** The card for the book being pointed at while exploring, hanging under the screen point `x`, `y`; `pinned` keeps it after the pointer leaves. */
 export interface ExploreCard {
   bookId: string;
   x: number;

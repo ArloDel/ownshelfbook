@@ -1,3 +1,4 @@
+import { Vector3, type Camera } from 'three';
 import { BOOK_DEPTH } from './bookLook';
 import type { PlacedBook } from './BooksMesh';
 
@@ -47,4 +48,26 @@ export function pulledPose(p: PlacedBook, t: number): Pose {
     rotation: [0, angle, tilt],
     size: [w, h, mix(d, fullDepth, slide)],
   };
+}
+
+const UP = new Vector3(0, 1, 0);
+
+/**
+ * Where the foot of a book's place, at the front edge of its shelf, is on the screen (client px).
+ * Null when that point is behind the camera (world units there are metres).
+ */
+export function footOnScreen(
+  p: PlacedBook,
+  camera: Camera,
+  screen: { left: number; top: number; width: number; height: number },
+): { x: number; y: number } | null {
+  const { position, elevationCm, rotationY, depthCm } = p.shelf;
+  const v = new Vector3(p.local[0], p.local[1] - p.size[1] / 2, depthCm / 2)
+    .applyAxisAngle(UP, (rotationY * Math.PI) / 180)
+    .add(new Vector3(position.x, elevationCm, position.z))
+    .divideScalar(100)
+    .applyMatrix4(camera.matrixWorldInverse);
+  if (v.z >= 0) return null;
+  v.applyMatrix4(camera.projectionMatrix);
+  return { x: screen.left + ((v.x + 1) / 2) * screen.width, y: screen.top + ((1 - v.y) / 2) * screen.height };
 }

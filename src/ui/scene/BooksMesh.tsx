@@ -1,5 +1,5 @@
 import { Text } from '@react-three/drei';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useUiStore } from '../../store/uiStore';
 import { hitFirst, isClick, isDragging } from './clicks';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -13,7 +13,7 @@ import { sideFrame, sideLabel, splitByCover, splitSides, spineLabelText, volumeF
 import { backBookDepth, backBookZ, backSpace, riserBox } from './layers';
 import { layoutBooksInSlot, type SlotBox } from './layout';
 import { prefersReducedMotion } from './motion';
-import { pulledPose, stepPull } from './pull';
+import { footOnScreen, pulledPose, stepPull } from './pull';
 
 const LABEL_DISTANCE_M = 2.5;
 
@@ -319,6 +319,7 @@ function PulledBook({
  * It is apart from the drawn books, so a book can move or hide without changing what is pointed at.
  */
 function BookPicker({ placed }: { placed: PlacedBook[] }) {
+  const gl = useThree((s) => s.gl);
   const ref = useRef<InstancedMesh>(null);
   const capacity = Math.max(1, placed.length);
 
@@ -333,27 +334,29 @@ function BookPicker({ placed }: { placed: PlacedBook[] }) {
     mesh.computeBoundingSphere();
   }, [placed]);
 
-  const bookAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.instanceId === undefined ? undefined : placed[e.instanceId]?.book);
+  const placedAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.instanceId === undefined ? undefined : placed[e.instanceId]);
+  const show = (e: ThreeEvent<PointerEvent | MouseEvent>, p: PlacedBook, pinned: boolean) => {
+    const pointer = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY };
+    const at = footOnScreen(p, e.camera, gl.domElement.getBoundingClientRect()) ?? pointer;
+    useUiStore.getState().setExploreCard({ bookId: p.book.id, ...at, pinned });
+  };
   const onMove = (e: ThreeEvent<PointerEvent>) => {
     if (isDragging(e)) return;
-    const book = bookAt(e);
+    const p = placedAt(e);
     // A book behind a shelf board is not pointed at through it.
-    if (!book || !hitFirst(e)) return;
+    if (!p || !hitFirst(e)) return;
     e.stopPropagation();
-    const ui = useUiStore.getState();
-    if (ui.exploreCard?.pinned) return;
-    ui.setExploreCard({ bookId: book.id, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, pinned: false });
+    if (!useUiStore.getState().exploreCard?.pinned) show(e, p, false);
   };
   const onOut = () => {
     const ui = useUiStore.getState();
     if (ui.exploreCard && !ui.exploreCard.pinned) ui.setExploreCard(null);
   };
   const onPick = (e: ThreeEvent<MouseEvent>) => {
-    const book = bookAt(e);
-    if (!book || !hitFirst(e)) return;
+    const p = placedAt(e);
+    if (!p || !hitFirst(e)) return;
     e.stopPropagation();
-    if (!isClick(e)) return;
-    useUiStore.getState().setExploreCard({ bookId: book.id, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, pinned: true });
+    if (isClick(e)) show(e, p, true);
   };
 
   // Not visible, so never drawn; the pointer is still tested against it.
