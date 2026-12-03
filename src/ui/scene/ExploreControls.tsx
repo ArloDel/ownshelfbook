@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { Vector3 } from 'three';
 import { useDataStore } from '../../store/dataStore';
+import { prefersReducedMotion } from './motion';
 import {
   eyeHeightCm,
   isTypingTarget,
@@ -15,9 +16,6 @@ import {
   walkStraight,
   type Floor,
 } from './walk';
-
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 interface Orbit {
   target: Vector3;
