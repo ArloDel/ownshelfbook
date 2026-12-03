@@ -63,9 +63,9 @@ test('a leaning book stands up straight before it turns, its foot staying on the
     return position[1] - (size[0] * Math.sin(rotation[2]) + size[1] * Math.cos(rotation[2])) / 2;
   };
   for (const t of STEPS) {
-    expect(foot(t)).toBeCloseTo(foot(0));
     const { rotation } = pulledPose(p, t);
     if (rotation[1] !== 0) expect(rotation[2]).toBeCloseTo(0);
+    else expect(foot(t)).toBeCloseTo(foot(0));
   }
 });
 
@@ -99,4 +99,11 @@ test('a book takes 0.3 s to come out and 0.2 s to go back, and stops at the ends
 test('with less motion a book is out or back at once', () => {
   expect(stepPull(0, true, 0.001, true)).toBe(1);
   expect(stepPull(1, false, 0.001, true)).toBe(0);
+});
+
+test('in the end the cover hangs close to the shelf, above the lower half of the neighbouring spines', () => {
+  const p = front();
+  const pose = pulledPose(p, 1);
+  expect(pose.position[1] - pose.size[1] / 2).toBeGreaterThanOrEqual(p.local[1]);
+  expect(pose.position[2] - reach(pose) - FRONT_EDGE).toBeLessThan(1);
 });
