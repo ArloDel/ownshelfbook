@@ -44,9 +44,9 @@ Urut pengerjaan. T1 dan T2 tidak saling bergantung; sisanya berurutan.
   - Tidak ada tes otomatis untuk kanvas 3D; bagian ini diperiksa di browser.
 - Selesai bila: selain saat menoleh, kartu dan klik bekerja persis seperti sekarang, dan buku di balik papan rak tetap tidak tertunjuk.
 
-### T2. Hitungan gerak — sedang
-- [ ] `test:` lalu `feat:` fungsi murni `pulledPose(buku, t)`: t = 0 sama dengan posisi di rak, t = 1 di depan rak dengan sampul menghadap depan.
-- [ ] Kasus tes: buku miring menjadi tegak, buku lapisan belakang kembali ke ukuran penuh, putaran baru mulai sesudah buku keluar, jarak maksimal dari rak.
+### T2. Hitungan gerak — sedang — selesai 2026-12-03
+- [x] `test:` lalu `feat:` fungsi murni `pulledPose(buku, t)`: t = 0 sama dengan posisi di rak, t = 1 di depan rak dengan sampul menghadap depan.
+- [x] Kasus tes: buku miring menjadi tegak, buku lapisan belakang kembali ke ukuran penuh, putaran baru mulai sesudah buku keluar, jarak maksimal dari rak.
 - Rinci:
   - `pulledPose(p: PlacedBook, t: number): Pose` di `src/ui/scene/pull.ts`; `Pose` = `position`, `rotation`, `size` dalam cm lokal rak. Paruh pertama menggeser keluar, paruh kedua memutar.
   - Jenis "buku" kembali ke 15 cm, komik ke 13 cm, sesuai `BOOK_DEPTH` (dipindah ke `bookLook.ts`).
