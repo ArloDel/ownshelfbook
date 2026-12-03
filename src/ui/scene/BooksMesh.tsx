@@ -234,6 +234,7 @@ export function BooksMesh({
             p={p}
             out={p.book.id === pointedId}
             spine={covers[seriesKey(p.book)]}
+            front={fronts[p.book.id]}
             highlighted={p.book.id === highlightId}
             onBack={onBack}
           />
@@ -258,6 +259,7 @@ function PulledBook({
   p,
   out,
   spine,
+  front,
   highlighted,
   onBack,
 }: {
@@ -265,6 +267,8 @@ function PulledBook({
   out: boolean;
   /** The series' spine image. */
   spine?: string;
+  /** The book's own front cover. */
+  front?: string;
   highlighted: boolean;
   onBack(id: string): void;
 }) {
@@ -296,14 +300,15 @@ function PulledBook({
           <meshStandardMaterial color={color} roughness={0.7} />
         </mesh>
         {spine && !highlighted && <CoveredSpines items={items} image={spine} />}
-        {[...(spine && !highlighted ? [] : spineBands(loose.size)), ...sideFrame(loose.size)].map((band, i) => (
+        {front && <CoveredSpines items={items} image={front} face="side" />}
+        {[...(spine && !highlighted ? [] : spineBands(loose.size)), ...(front ? [] : sideFrame(loose.size))].map((band, i) => (
           <mesh key={i} position={band.position} raycast={() => null}>
             <boxGeometry args={band.size} />
             <meshStandardMaterial color={bandColor(color)} roughness={0.6} />
           </mesh>
         ))}
         {loose.size[0] >= 1 && <SpineLabel p={loose} hasCover={!!spine} />}
-        <SideLabel p={loose} />
+        {!front && <SideLabel p={loose} />}
       </group>
     </group>
   );
