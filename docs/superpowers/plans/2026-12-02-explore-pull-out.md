@@ -52,21 +52,23 @@ Urut pengerjaan. T1 dan T2 tidak saling bergantung; sisanya berurutan.
   - Jenis "buku" kembali ke 15 cm, komik ke 13 cm, sesuai `BOOK_DEPTH` (dipindah ke `bookLook.ts`).
   - Buku lapisan belakang lurus ke depan menembus barisan depan; dinilai di browser pada T3.
 
-### T3. Buku keluar dan kembali — besar, paling berisiko
-- [ ] `feat:` komponen buku yang keluar: badan, punggung (gambar atau pita), dan sisi sampul.
-- [ ] `feat:` buku aslinya disembunyikan di rak selama keluar, termasuk gambar punggung, pita, dan label.
-- [ ] `feat:` animasi keluar/kembali; beberapa buku boleh kembali bersamaan; gerak dikurangi langsung tampil.
-- [ ] Atur posisi akhir di browser sampai tetangga masih bisa ditunjuk (butir 2).
+### T3. Buku keluar dan kembali — besar, paling berisiko — selesai 2026-12-03
+- [x] `feat:` komponen buku yang keluar: badan, punggung (gambar atau pita), dan sisi sampul.
+- [x] `feat:` buku aslinya disembunyikan di rak selama keluar, termasuk gambar punggung, pita, dan label.
+- [x] `feat:` animasi keluar/kembali; beberapa buku boleh kembali bersamaan; gerak dikurangi langsung tampil.
+- [x] Atur posisi akhir di browser sampai tetangga masih bisa ditunjuk (butir 2).
 - Rinci:
   - `stepPull(t, out, dt, reduced): number` di `pull.ts`: keluar 0,3 detik, kembali 0,2 detik, gerak dikurangi langsung di ujung. `prefersReducedMotion` jadi satu di `motion.ts`.
   - `BooksMesh` menyimpan id buku yang sedang di luar (`away`). Buku itu dilewati di semua mesh rak; susunan dan kapasitas mesh tidak berubah, jadi gambar tidak dimuat ulang tiap kali kursor pindah.
   - `PulledBook` menggambar satu buku dan melapor saat sudah kembali. Ia memakai ulang `CoveredSpines`, `spineBands`, `sideFrame`, dan label yang ada, dengan salinan buku yang berdiri di titik nol.
   - Sisi sampul masih polos; gambarnya T4.
   - Keluar dari Jelajahi: semua buku langsung kembali.
+  - Posisi akhir: naik setengah tinggi buku dan menempel ke depan rak, jadi paruh bawah punggung tetangga tetap terlihat.
+  - Lapisan belakang: menembus barisan depan hanya sekejap; dibiarkan.
 - Bergantung pada T1 dan T2.
 
 ### T4. Isi sampul — kecil
-- [ ] `feat:` sampul buku itu sendiri; tampil polos sampai gambarnya selesai dimuat, tanpa kilatan hitam/putih.
+- [ ] `feat:` sampul buku itu sendiri; tampil polos sampai gambarnya selesai dimuat, tanpa kilatan hitam/putih. Berlaku juga untuk gambar punggung buku yang keluar.
 - [ ] `feat:` cadangan tanpa sampul memakai `sideFrame` dan `sideLabel` yang sudah ada.
 - [ ] Tekstur dibuang sesudah buku kembali.
 - Bergantung pada T3.
