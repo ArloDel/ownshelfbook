@@ -4,6 +4,7 @@ import { placeBooks } from '../../src/domain/placement';
 import { createShelf } from '../../src/domain/shelves';
 import type { Layer } from '../../src/domain/types';
 import { placedBookBoxes, type PlacedBook } from '../../src/ui/scene/BooksMesh';
+import { picturesOf } from '../../src/ui/scene/covers3d';
 import { footOnScreen, pulledPose, stepPull } from '../../src/ui/scene/pull';
 import { PLAYER_RADIUS_CM } from '../../src/ui/scene/walk';
 
@@ -144,4 +145,13 @@ describe('the foot of a book on the screen', () => {
   test('there is none when the foot is behind the camera', () => {
     expect(footOnScreen(p, cameraAt(p.local[0] / 100, footY / 100, FRONT_EDGE / 100 + 1, Math.PI), SCREEN)).toBeNull();
   });
+});
+
+test('a book shows its own cover and the spine image of its series', () => {
+  const [v1, v2] = [1, 2].map((volume) => createBook({ title: 'Naruto', series: 'Naruto', volume, type: 'komik' }));
+  const covers = { Naruto: 'spine' };
+  const fronts = { [v1.id]: 'cover 1' };
+  expect(picturesOf(v1, covers, fronts)).toEqual({ spine: 'spine', front: 'cover 1' });
+  expect(picturesOf(v2, covers, fronts)).toEqual({ spine: 'spine', front: undefined });
+  expect(picturesOf(createBook({ title: 'A', type: 'buku' }), covers, fronts)).toEqual({ spine: undefined, front: undefined });
 });
