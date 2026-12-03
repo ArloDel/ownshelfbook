@@ -33,18 +33,11 @@ test('the card has no picture: the book itself shows its cover', async () => {
   expect(screen.queryByRole('img')).not.toBeInTheDocument();
 });
 
-test('the card hangs under its point and stays on the screen', async () => {
+test('the card is told its point; the stylesheet keeps it on the screen, whatever its size', async () => {
   const book = await useDataStore.getState().addBook({ title: 'A', type: 'buku' });
-  const at = (x: number, y: number) => {
-    useUiStore.setState({ exploring: true, exploreCard: { bookId: book.id, x, y, pinned: false } });
-    const { unmount } = render(<ExploreCard />);
-    const { left, top } = screen.getByRole('status', { name: 'Buku ditunjuk' }).style;
-    unmount();
-    return [parseFloat(left), parseFloat(top)];
-  };
-  expect(at(400, 80)).toEqual([400, 92]);
-  // Half of the widest card (16rem) fits on either side of `left`.
-  expect(at(-50, 80)[0]).toBeGreaterThanOrEqual(128);
-  expect(at(5000, 80)[0]).toBeLessThanOrEqual(window.innerWidth - 128);
-  expect(at(400, 5000)[1]).toBeLessThanOrEqual(window.innerHeight - 90);
+  useUiStore.setState({ exploring: true, exploreCard: { bookId: book.id, x: 400, y: 5000, pinned: false } });
+  render(<ExploreCard />);
+  const { style } = screen.getByRole('status', { name: 'Buku ditunjuk' });
+  expect(style.getPropertyValue('--x')).toBe('400px');
+  expect(style.getPropertyValue('--y')).toBe('5000px');
 });
