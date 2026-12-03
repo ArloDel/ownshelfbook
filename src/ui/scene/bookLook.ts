@@ -1,5 +1,8 @@
 /** Small visual touches for books on the shelf. All sizes in cm. */
 
+/** Spine to fore edge. */
+export const BOOK_DEPTH = { komik: 13, buku: 15 } as const;
+
 /** How much shorter (at most) a book may be drawn than its stored height. */
 const HEIGHT_JITTER = 0.04;
 

@@ -8,12 +8,11 @@ import { seriesKey } from '../../domain/covers';
 import { booksInSlot } from '../../domain/placement';
 import { canDoubleStack, columnCount, riserOf, slotRect } from '../../domain/shelves';
 import type { Book, Layer, Shelf } from '../../domain/types';
-import { bandColor, heightFactor, leanBook, spineBands, type Band } from './bookLook';
+import { BOOK_DEPTH, bandColor, heightFactor, leanBook, spineBands, type Band } from './bookLook';
 import { sideFrame, sideLabel, splitByCover, splitSides, spineLabelText, volumeFontSize } from './covers3d';
 import { backBookDepth, backBookZ, backSpace, riserBox } from './layers';
 import { layoutBooksInSlot, type SlotBox } from './layout';
 
-const BOOK_DEPTH = { komik: 13, buku: 15 } as const;
 const LABEL_DISTANCE_M = 2.5;
 
 export interface PlacedBook {
