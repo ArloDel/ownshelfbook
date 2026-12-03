@@ -76,6 +76,9 @@ Urut pengerjaan. T1 dan T2 tidak saling bergantung; sisanya berurutan.
 ### T5. Kartu info — kecil
 - [ ] `test:` lalu `feat:` kartu tanpa gambar, dan tidak menutupi buku yang keluar.
 - [ ] Buku yang disematkan tetap di luar; lepas semat membuatnya kembali.
+- Rinci:
+  - `footOnScreen(p, camera, screen): { x, y } | null` di `pull.ts`: titik layar di kaki buku, di tepi depan rak. `null` bila titik itu di belakang kamera; kartu lalu memakai posisi kursor.
+  - `ExploreCard` berpusat di bawah titik itu dan tidak keluar layar. Di bawah kaki buku, kartu tidak menutup sampul maupun punggung tetangga yang sengaja dibiarkan terlihat.
 - Bergantung pada T3.
 
 ### T6. Pemeriksaan dan dokumentasi — sedang
