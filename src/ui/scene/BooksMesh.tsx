@@ -200,38 +200,10 @@ export function BooksMesh({
     }
   }, [placed, plain, sides, highlightId, hoveredId]);
 
-  const bookAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.instanceId === undefined ? undefined : placed[e.instanceId]?.book);
-  const onMove = (e: ThreeEvent<PointerEvent>) => {
-    if (isDragging(e)) return;
-    const book = bookAt(e);
-    // A book behind a shelf board is not pointed at through it.
-    if (!book || !hitFirst(e)) return;
-    e.stopPropagation();
-    const ui = useUiStore.getState();
-    if (ui.exploreCard?.pinned) return;
-    ui.setExploreCard({ bookId: book.id, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, pinned: false });
-  };
-  const onOut = () => {
-    const ui = useUiStore.getState();
-    if (ui.exploreCard && !ui.exploreCard.pinned) ui.setExploreCard(null);
-  };
-  const onPick = (e: ThreeEvent<MouseEvent>) => {
-    const book = bookAt(e);
-    if (!book || !hitFirst(e)) return;
-    e.stopPropagation();
-    if (!isClick(e)) return;
-    useUiStore.getState().setExploreCard({ bookId: book.id, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, pinned: true });
-  };
-
   return (
     <>
-      <instancedMesh
-        key={`${capacity}-${pickable}`}
-        ref={ref}
-        args={[undefined, undefined, capacity]}
-        castShadow
-        {...(pickable ? { onPointerMove: onMove, onPointerOut: onOut, onClick: onPick } : { raycast: () => null })}
-      >
+      {pickable && <BookPicker placed={placed} />}
+      <instancedMesh key={capacity} ref={ref} args={[undefined, undefined, capacity]} castShadow raycast={() => null}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial roughness={0.7} />
       </instancedMesh>
@@ -256,6 +228,65 @@ export function BooksMesh({
         </group>
       ))}
     </>
+  );
+}
+
+/**
+ * What the pointer touches while exploring: an unseen box at every book's place on the shelf.
+ * It is apart from the drawn books, so a book can move or hide without changing what is pointed at.
+ */
+function BookPicker({ placed }: { placed: PlacedBook[] }) {
+  const ref = useRef<InstancedMesh>(null);
+  const capacity = Math.max(1, placed.length);
+
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    placed.forEach((p, i) => {
+      bookWorld(p, bookMatrix);
+      mesh.setMatrixAt(i, partMatrix.multiplyMatrices(bookMatrix, partMatrix.makeScale(...p.size)));
+    });
+    mesh.count = placed.length;
+    mesh.computeBoundingSphere();
+  }, [placed]);
+
+  const bookAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => (e.instanceId === undefined ? undefined : placed[e.instanceId]?.book);
+  const onMove = (e: ThreeEvent<PointerEvent>) => {
+    if (isDragging(e)) return;
+    const book = bookAt(e);
+    // A book behind a shelf board is not pointed at through it.
+    if (!book || !hitFirst(e)) return;
+    e.stopPropagation();
+    const ui = useUiStore.getState();
+    if (ui.exploreCard?.pinned) return;
+    ui.setExploreCard({ bookId: book.id, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, pinned: false });
+  };
+  const onOut = () => {
+    const ui = useUiStore.getState();
+    if (ui.exploreCard && !ui.exploreCard.pinned) ui.setExploreCard(null);
+  };
+  const onPick = (e: ThreeEvent<MouseEvent>) => {
+    const book = bookAt(e);
+    if (!book || !hitFirst(e)) return;
+    e.stopPropagation();
+    if (!isClick(e)) return;
+    useUiStore.getState().setExploreCard({ bookId: book.id, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, pinned: true });
+  };
+
+  // Not visible, so never drawn; the pointer is still tested against it.
+  return (
+    <instancedMesh
+      key={capacity}
+      ref={ref}
+      args={[undefined, undefined, capacity]}
+      visible={false}
+      onPointerMove={onMove}
+      onPointerOut={onOut}
+      onClick={onPick}
+    >
+      <boxGeometry args={[1, 1, 1]} />
+      <meshBasicMaterial />
+    </instancedMesh>
   );
 }
 
