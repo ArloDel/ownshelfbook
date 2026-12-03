@@ -57,6 +57,12 @@ Urut pengerjaan. T1 dan T2 tidak saling bergantung; sisanya berurutan.
 - [ ] `feat:` buku aslinya disembunyikan di rak selama keluar, termasuk gambar punggung, pita, dan label.
 - [ ] `feat:` animasi keluar/kembali; beberapa buku boleh kembali bersamaan; gerak dikurangi langsung tampil.
 - [ ] Atur posisi akhir di browser sampai tetangga masih bisa ditunjuk (butir 2).
+- Rinci:
+  - `stepPull(t, out, dt, reduced): number` di `pull.ts`: keluar 0,3 detik, kembali 0,2 detik, gerak dikurangi langsung di ujung. `prefersReducedMotion` jadi satu di `motion.ts`.
+  - `BooksMesh` menyimpan id buku yang sedang di luar (`away`). Buku itu dilewati di semua mesh rak; susunan dan kapasitas mesh tidak berubah, jadi gambar tidak dimuat ulang tiap kali kursor pindah.
+  - `PulledBook` menggambar satu buku dan melapor saat sudah kembali. Ia memakai ulang `CoveredSpines`, `spineBands`, `sideFrame`, dan label yang ada, dengan salinan buku yang berdiri di titik nol.
+  - Sisi sampul masih polos; gambarnya T4.
+  - Keluar dari Jelajahi: semua buku langsung kembali.
 - Bergantung pada T1 dan T2.
 
 ### T4. Isi sampul — kecil
