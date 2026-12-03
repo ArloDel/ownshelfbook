@@ -1,6 +1,6 @@
 # Buku keluar dari rak saat Jelajahi — task
 
-> Status: **belum dikerjakan.** Pemilik memilih pendekatan A (2026-12-02). Usulan perilaku di bawah menunggu persetujuan sebelum T1 dan T2 dimulai.
+> Status: **sedang dikerjakan.** Pemilik memilih pendekatan A (2026-12-02). Usulan perilaku dipakai sejak pemilik meminta T1 dikerjakan (2026-12-03).
 
 ## Permintaan pemilik
 Di mode Jelajahi, setiap kursor mengarah ke sebuah buku (volume dari seri), buku itu seperti keluar dari rak dan menampilkan sampul depannya, beserta info seperti sekarang.
@@ -38,7 +38,11 @@ Urut pengerjaan. T1 dan T2 tidak saling bergantung; sisanya berurutan.
 ### T1. Deteksi kursor yang stabil — sedang
 - [ ] `test:` lalu `feat:` menunjuk diabaikan selama tombol mouse ditekan (sedang menoleh).
 - [ ] `refactor:` mesh deteksi tak terlihat di posisi asal buku, terpisah dari mesh yang digambar.
-- Selesai bila: kartu dan klik bekerja persis seperti sekarang, dan buku di balik papan rak tetap tidak tertunjuk.
+- Rinci:
+  - `isDragging(e: { nativeEvent: { buttons: number } }): boolean` di `clicks.ts`. `onMove` berhenti bila benar. Kartu yang sudah tampil hilang lewat `onOut` saat kursor meninggalkan bukunya, jadi klik yang sedikit goyang tidak membuat kartu kedip.
+  - `BookPicker({ placed })` di `BooksMesh.tsx`: `InstancedMesh` dengan `visible={false}` (R3F tetap mendeteksinya), hanya dipasang saat `pickable`. Mesh badan buku selalu `raycast` kosong.
+  - Tidak ada tes otomatis untuk kanvas 3D; bagian ini diperiksa di browser.
+- Selesai bila: selain saat menoleh, kartu dan klik bekerja persis seperti sekarang, dan buku di balik papan rak tetap tidak tertunjuk.
 
 ### T2. Hitungan gerak — sedang
 - [ ] `test:` lalu `feat:` fungsi murni `pulledPose(buku, t)`: t = 0 sama dengan posisi di rak, t = 1 di depan rak dengan sampul menghadap depan.
