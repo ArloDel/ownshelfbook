@@ -282,7 +282,7 @@ function PulledBook({
   const items = useMemo(() => [loose], [loose]);
   const color = highlighted ? HIGHLIGHT : p.book.color;
 
-  useFrame((_, delta) => {
+  useFrame(({ camera, size }, delta) => {
     t.current = stepPull(t.current, out, Math.min(delta, 0.1), reduced);
     const pose = pulledPose(p, t.current);
     ref.current?.position.set(...pose.position);
@@ -290,6 +290,10 @@ function PulledBook({
     // On the shelf the book may be drawn thinner than it is.
     ref.current?.scale.set(1, 1, pose.size[2] / loose.size[2]);
     if (t.current === 0 && !out) onBack(p.book.id);
+    // The card stays under the book while you turn or walk.
+    const { exploreCard: card, setExploreCard } = useUiStore.getState();
+    const at = card?.bookId === p.book.id ? footOnScreen(p, camera, size) : null;
+    if (card && at && Math.hypot(at.x - card.x, at.y - card.y) > 0.5) setExploreCard({ ...card, ...at });
   });
 
   return (
