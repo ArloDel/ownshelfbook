@@ -271,6 +271,7 @@ function PulledBook({
   highlighted: boolean;
   onBack(id: string): void;
 }) {
+  const pinned = useUiStore((s) => !!s.exploreCard?.pinned && s.exploreCard.bookId === p.book.id);
   const ref = useRef<Group>(null);
   const t = useRef(0);
   const [reduced] = useState(prefersReducedMotion);
@@ -298,6 +299,12 @@ function PulledBook({
           <boxGeometry args={loose.size} />
           <meshStandardMaterial color={color} roughness={0.7} />
         </mesh>
+        {/* A click on a pinned book is for that book, not for what is behind it. */}
+        {pinned && (
+          <mesh visible={false} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+            <boxGeometry args={loose.size} />
+          </mesh>
+        )}
         {spine && !highlighted && <CoveredSpines items={items} image={spine} />}
         {front && <CoveredSpines items={items} image={front} face="side" />}
         {[...(spine && !highlighted ? [] : spineBands(loose.size)), ...(front ? [] : sideFrame(loose.size))].map((band, i) => (
