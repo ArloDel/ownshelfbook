@@ -6,6 +6,9 @@ const SLIDE_PART = 0.5;
 /** Air (cm) between the shelf and the turning book. */
 const CLEAR_CM = 0.5;
 
+const OUT_SECONDS = 0.3;
+const BACK_SECONDS = 0.2;
+
 /** Where a book is drawn: shelf-local cm, radians. */
 export interface Pose {
   position: [number, number, number];
@@ -15,6 +18,10 @@ export interface Pose {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** How far along a book is after `dt` seconds more; with less motion it is there at once. */
+export const stepPull = (t: number, out: boolean, dt: number, reduced: boolean): number =>
+  reduced ? (out ? 1 : 0) : clamp01(t + (out ? dt / OUT_SECONDS : -dt / BACK_SECONDS));
 
 /**
  * A book on its way out of the shelf: `t` 0 = in its place, 1 = in front of the shelf with its cover facing out.
