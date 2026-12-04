@@ -94,3 +94,11 @@ test('night light is remembered for the next visit', () => {
   expect(createUiStore().getState().night).toBe(true);
   localStorage.clear();
 });
+
+test('shelf spotlights are remembered for the next visit', () => {
+  localStorage.clear();
+  expect(createUiStore().getState().spot).toBe(false);
+  createUiStore().getState().setSpot(true);
+  expect(createUiStore().getState().spot).toBe(true);
+  localStorage.clear();
+});
