@@ -8,7 +8,7 @@ import { seriesKey } from '../../domain/covers';
 import { booksInSlot } from '../../domain/placement';
 import { canDoubleStack, columnCount, riserOf, slotRect } from '../../domain/shelves';
 import type { Book, Layer, Shelf } from '../../domain/types';
-import { BOOK_DEPTH, bandColor, heightFactor, leanBook, spineBands, type Band } from './bookLook';
+import { BOOK_DEPTH, PAPER_COLOR, bandColor, heightFactor, leanBook, pageBlock, spineBands, type Band } from './bookLook';
 import { picturesOf, sideFrame, sideLabel, splitByCover, splitSides, spineLabelText, volumeFontSize } from './covers3d';
 import { backBookDepth, backBookZ, backSpace, riserBox } from './layers';
 import { layoutBooksInSlot, type SlotBox } from './layout';
@@ -166,8 +166,8 @@ export function BooksMesh({
   const ref = useRef<InstancedMesh>(null);
   const bandsRef = useRef<InstancedMesh>(null);
   const capacity = Math.max(1, placed.length);
-  // Two spine bands per plain spine, four frame strips per plain open side.
-  const bandCapacity = Math.max(1, plain.length * 2 + sides.plain.length * 4);
+  // A page block per book, two spine bands per plain spine, four frame strips per plain open side.
+  const bandCapacity = Math.max(1, placed.length + plain.length * 2 + sides.plain.length * 4);
 
   useLayoutEffect(() => {
     const mesh = ref.current;
@@ -182,11 +182,11 @@ export function BooksMesh({
     });
     // Spine bands on books without an image, and a frame on open sides without a front cover.
     let n = 0;
-    const strips = (list: PlacedBook[], shape: (size: [number, number, number]) => Band[]) =>
+    const strips = (list: PlacedBook[], shape: (size: [number, number, number]) => Band[], paper = false) =>
       list.forEach((p) => {
         if (away.has(p.book.id)) return;
         bookWorld(p, bookMatrix);
-        const color = bandColor(p.book.id === highlightId ? HIGHLIGHT : p.book.color);
+        const color = paper ? PAPER_COLOR : bandColor(p.book.id === highlightId ? HIGHLIGHT : p.book.color);
         for (const band of shape(p.size)) {
           dummy.position.set(...band.position);
           dummy.rotation.set(0, 0, 0);
@@ -196,6 +196,7 @@ export function BooksMesh({
           bands.setColorAt(n++, tmp.set(color));
         }
       });
+    strips(placed, (size) => [pageBlock(size)], true);
     strips(plain, spineBands);
     strips(sides.plain, sideFrame);
     mesh.count = here.length;
@@ -304,6 +305,10 @@ function PulledBook({
           <meshStandardMaterial color={color} roughness={0.7} />
         </mesh>
         {/* A click on a pinned book is for that book, not for what is behind it. */}
+        <mesh position={pageBlock(loose.size).position} raycast={() => null}>
+          <boxGeometry args={pageBlock(loose.size).size} />
+          <meshStandardMaterial color={PAPER_COLOR} roughness={0.6} />
+        </mesh>
         {pinned && (
           <mesh visible={false} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
             <boxGeometry args={loose.size} />
