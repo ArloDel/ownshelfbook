@@ -1,4 +1,4 @@
-import { Footprints, MoveUp, X } from 'lucide-react';
+import { Footprints, Moon, MoveUp, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -39,6 +39,7 @@ export function RoomPage() {
   const [listOpen, setListOpen] = useState(true);
   const exploring = useUiStore((s) => s.exploring);
   const onStool = useUiStore((s) => s.onStool);
+  const night = useUiStore((s) => s.night);
   const { startExplore, stopExplore, setOnStool } = useUiStore.getState();
 
   // Esc while exploring: first let go of a pinned book card, then leave. Space steps on or off the stool.
@@ -147,6 +148,10 @@ export function RoomPage() {
             Jelajahi
           </Button>
           <PhotoButton />
+          <Button variant="ghost" className="aria-pressed:bg-muted" aria-pressed={night} onClick={() => useUiStore.getState().setNight(!night)}>
+            <Moon data-icon="inline-start" aria-hidden />
+            Lampu malam
+          </Button>
           <AddShelfMenu />
           <RoomSettings />
         </div>
