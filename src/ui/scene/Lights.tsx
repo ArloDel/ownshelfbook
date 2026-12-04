@@ -1,18 +1,24 @@
 import { Environment, Lightformer } from '@react-three/drei';
+import { useDataStore } from '../../store/dataStore';
+import { useUiStore } from '../../store/uiStore';
 
 /**
  * Warm key light from the window side, a cool soft fill, and a small baked
  * environment (built from light panels, so nothing is downloaded).
+ * At night (Lampu malam): faint moonlight through the window and a warm lamp under the ceiling.
  * Units are metres: this sits outside the cm group.
  */
 export function Lights() {
+  const night = useUiStore((s) => s.night);
+  const ceiling = useDataStore((s) => s.room.heightCm) / 100;
   return (
     <>
-      <hemisphereLight args={['#fff4e0', '#8a7560', 0.45]} />
+      <hemisphereLight args={night ? ['#8090b8', '#2a2420', 0.12] : ['#fff4e0', '#8a7560', 0.45]} />
+      {night && <pointLight position={[0, ceiling - 0.3, 0]} color="#ffcf94" intensity={2.5} decay={2} />}
       <directionalLight
         position={[3.5, 5, 3]}
-        color="#ffe2b8"
-        intensity={2.2}
+        color={night ? '#9fb3ff' : '#ffe2b8'}
+        intensity={night ? 0.35 : 2.2}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
@@ -24,8 +30,8 @@ export function Lights() {
         shadow-camera-near={0.5}
         shadow-camera-far={20}
       />
-      <directionalLight position={[-4, 3, 2]} color="#cfe0ff" intensity={0.35} />
-      <Environment resolution={128} environmentIntensity={0.6}>
+      <directionalLight position={[-4, 3, 2]} color="#cfe0ff" intensity={night ? 0.05 : 0.35} />
+      <Environment resolution={128} environmentIntensity={night ? 0.15 : 0.6}>
         <Lightformer form="rect" intensity={2} color="#fff1dc" position={[3, 3, 4]} scale={[4, 3, 1]} target={[0, 1, 0]} />
         <Lightformer form="rect" intensity={0.8} color="#dfe8ff" position={[-4, 2, 2]} scale={[3, 2, 1]} target={[0, 1, 0]} />
         <Lightformer form="rect" intensity={0.5} color="#c9a982" position={[0, -1, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} />
