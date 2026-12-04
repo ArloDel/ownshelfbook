@@ -1,13 +1,26 @@
 import { useEffect, useRef } from 'react';
 import { normalizeIsbn } from '../../domain/isbn';
 
-/** The browser's own barcode reader; not in the TS lib yet. */
-declare const BarcodeDetector: {
-  new (options?: { formats: string[] }): { detect(source: CanvasImageSource): Promise<{ rawValue: string }[]> };
-};
+type Detector = { detect(source: CanvasImageSource): Promise<{ rawValue: string }[]> };
 
-/** Only some browsers read barcodes (Chrome on Android and macOS, Safari); elsewhere there is no scan button. */
-export const canScan = () => 'BarcodeDetector' in globalThis;
+/** The browser's own barcode reader; not in the TS lib yet. */
+declare const BarcodeDetector: { new (options?: { formats: string[] }): Detector };
+
+/** Any browser with a camera can scan. */
+export const canScan = () => !!globalThis.navigator?.mediaDevices?.getUserMedia;
+
+/** The browser's own reader where it has one (Chrome on Android and macOS, Safari), else zxing, loaded only then. */
+async function makeDetector(): Promise<Detector> {
+  const formats: ['ean_13'] = ['ean_13'];
+  if ('BarcodeDetector' in globalThis) return new BarcodeDetector({ formats });
+  const [{ BarcodeDetector: Zxing, prepareZXingModule }, { default: wasm }] = await Promise.all([
+    import('barcode-detector/ponyfill'),
+    import('zxing-wasm/reader/zxing_reader.wasm?url'),
+  ]);
+  // The .wasm comes with the app, not from a CDN, so scanning works offline.
+  prepareZXingModule({ overrides: { locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? wasm : prefix + path) } });
+  return new Zxing({ formats });
+}
 
 export const CAMERA_REFUSED = 'Kamera tidak bisa dibuka. Izinkan akses kamera, atau ketik ISBN-nya.';
 
@@ -22,7 +35,7 @@ export function ScanIsbn({ onFound, onError }: { onFound(isbn: string): void; on
     let live = true;
     let stream: MediaStream | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const detector = new BarcodeDetector({ formats: ['ean_13'] });
+    let detector: Detector;
     const look = async () => {
       if (!live || !video.current) return;
       try {
@@ -38,6 +51,7 @@ export function ScanIsbn({ onFound, onError }: { onFound(isbn: string): void; on
     navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }).then(
       async (s) => {
         stream = s;
+        detector = await makeDetector();
         if (!live || !video.current) return s.getTracks().forEach((t) => t.stop());
         video.current.srcObject = s;
         await video.current.play();
