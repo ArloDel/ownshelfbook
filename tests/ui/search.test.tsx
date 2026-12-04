@@ -69,3 +69,19 @@ test('enter on a series name opens the series first', async () => {
   await user.type(screen.getByRole('combobox', { name: 'Cari buku' }), 'naruto{Enter}');
   expect(useUiStore.getState()).toMatchObject({ page: 'collection', openSeries: 'Naruto' });
 });
+
+test('the found book stays lit until the user moves on', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const id = await useDataStore.getState().addShelf('kubus');
+    const [b] = await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 1, to: 1 });
+    await useDataStore.getState().placeBooks([b.id], { shelfId: id, row: 0, col: 0 });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<SearchBox />);
+    await user.type(screen.getByRole('combobox', { name: 'Cari buku' }), 'naruto 1{Enter}');
+    vi.advanceTimersByTime(10_000);
+    expect(useUiStore.getState().highlightBookId).toBe(b.id);
+  } finally {
+    vi.useRealTimers();
+  }
+});
