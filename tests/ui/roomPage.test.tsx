@@ -93,3 +93,15 @@ describe('Jelajahi', () => {
     expect(useUiStore.getState().onStool).toBe(true);
   });
 });
+
+test('the night light button turns the room dark and back', async () => {
+  useUiStore.setState({ night: false });
+  const user = userEvent.setup();
+  render(<RoomPage />);
+  const toolbar = screen.getByRole('toolbar', { name: 'Alat ruang' });
+  await user.click(within(toolbar).getByRole('button', { name: 'Lampu malam' }));
+  expect(useUiStore.getState().night).toBe(true);
+  expect(within(toolbar).getByRole('button', { name: 'Lampu malam' })).toHaveAttribute('aria-pressed', 'true');
+  await user.click(within(toolbar).getByRole('button', { name: 'Lampu malam' }));
+  expect(useUiStore.getState().night).toBe(false);
+});
