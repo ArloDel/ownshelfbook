@@ -9,6 +9,14 @@ vi.mock('../../src/lookup/isbnLookup', () => ({
   lookupIsbn: vi.fn(),
 }));
 
+const zxingSees = vi.hoisted(() => ({ codes: [] as string[] }));
+vi.mock('barcode-detector/ponyfill', () => ({
+  prepareZXingModule: vi.fn(),
+  BarcodeDetector: class {
+    detect = vi.fn().mockImplementation(async () => zxingSees.codes.map((rawValue) => ({ rawValue })));
+  },
+}));
+
 const stop = vi.fn();
 
 beforeEach(async () => {
@@ -35,7 +43,8 @@ function detectorSeeing(...codes: string[]) {
   );
 }
 
-test('no scan button where the browser cannot read barcodes', () => {
+test('no scan button without a camera', () => {
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: undefined });
   render(<BookForm onDone={vi.fn()} />);
   expect(screen.queryByRole('button', { name: 'Scan' })).not.toBeInTheDocument();
 });
@@ -52,6 +61,15 @@ test('a scanned barcode fills the ISBN, looks it up and turns the camera off', a
   await waitFor(() => expect(within(form).getByLabelText('Judul')).toHaveValue('Claymore'));
   expect(stop).toHaveBeenCalled();
   expect(screen.queryByLabelText('Kamera')).not.toBeInTheDocument();
+});
+
+test('without a reader of its own, the browser reads the barcode with zxing', async () => {
+  zxingSees.codes = ['9781421506203'];
+  vi.mocked(lookupIsbn).mockResolvedValue(null);
+  const user = userEvent.setup();
+  render(<BookForm onDone={vi.fn()} />);
+  await user.click(screen.getByRole('button', { name: 'Scan' }));
+  await waitFor(() => expect(lookupIsbn).toHaveBeenCalledWith('9781421506203'));
 });
 
 test('a camera that is refused says so', async () => {
