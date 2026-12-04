@@ -105,3 +105,15 @@ test('the night light button turns the room dark and back', async () => {
   await user.click(within(toolbar).getByRole('button', { name: 'Lampu malam' }));
   expect(useUiStore.getState().night).toBe(false);
 });
+
+test('the spotlight button turns shelf spotlights on and off', async () => {
+  useUiStore.setState({ spot: false });
+  const user = userEvent.setup();
+  render(<RoomPage />);
+  const toolbar = screen.getByRole('toolbar', { name: 'Alat ruang' });
+  await user.click(within(toolbar).getByRole('button', { name: 'Sorot rak' }));
+  expect(useUiStore.getState().spot).toBe(true);
+  expect(within(toolbar).getByRole('button', { name: 'Sorot rak' })).toHaveAttribute('aria-pressed', 'true');
+  await user.click(within(toolbar).getByRole('button', { name: 'Sorot rak' }));
+  expect(useUiStore.getState().spot).toBe(false);
+});
