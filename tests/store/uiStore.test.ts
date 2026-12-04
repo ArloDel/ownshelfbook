@@ -86,3 +86,11 @@ test('a series opens over the catalog and closes back to it, on its own tab when
   s.getState().closeSeries();
   expect(s.getState().collectionType).toBe('komik');
 });
+
+test('night light is remembered for the next visit', () => {
+  localStorage.clear();
+  expect(createUiStore().getState().night).toBe(false);
+  createUiStore().getState().setNight(true);
+  expect(createUiStore().getState().night).toBe(true);
+  localStorage.clear();
+});
