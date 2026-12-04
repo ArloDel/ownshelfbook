@@ -1,11 +1,24 @@
 import { createShelf, shelfSize } from '../../src/domain/shelves';
-import { eyeHeightCm, isBlocked, look, moveWithCollision, startPoint, stepToward } from '../../src/ui/scene/walk';
+import { eyeHeightCm, isBlocked, look, moveWithCollision, startPoint, stepEye, stepToward } from '../../src/ui/scene/walk';
 
 const room = { widthCm: 500, depthCm: 400, heightCm: 260 };
 
 test('eyes at 160 cm, lower in a low room', () => {
   expect(eyeHeightCm(room)).toBe(160);
   expect(eyeHeightCm({ ...room, heightCm: 150 })).toBe(130);
+});
+
+test('a stool lifts the eye 45 cm, still 20 cm under the ceiling', () => {
+  expect(eyeHeightCm(room, true)).toBe(205);
+  expect(eyeHeightCm({ ...room, heightCm: 190 }, true)).toBe(170);
+  expect(eyeHeightCm({ ...room, heightCm: 150 }, true)).toBe(130);
+});
+
+test('the eye moves 150 cm/s toward its height, at once with reduced motion', () => {
+  expect(stepEye(160, 205, 0.1, false)).toBeCloseTo(175);
+  expect(stepEye(200, 205, 0.1, false)).toBe(205);
+  expect(stepEye(205, 160, 0.1, false)).toBeCloseTo(190);
+  expect(stepEye(160, 205, 0.01, true)).toBe(205);
 });
 
 describe('isBlocked', () => {

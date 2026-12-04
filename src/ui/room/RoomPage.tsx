@@ -1,4 +1,4 @@
-import { Footprints, X } from 'lucide-react';
+import { Footprints, Lamp, Moon, MoveUp, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -6,6 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore, type Mode } from '../../store/uiStore';
 import { Scene } from '../scene/Scene';
+import { isTypingTarget } from '../scene/walk';
 import { AddShelfMenu } from './AddShelfMenu';
 import { ExploreCard } from './ExploreCard';
 import { PhotoButton } from './PhotoButton';
@@ -37,14 +38,22 @@ export function RoomPage() {
   const unplacedCount = useDataStore((s) => s.books.filter((b) => b.placement === null).length);
   const [listOpen, setListOpen] = useState(true);
   const exploring = useUiStore((s) => s.exploring);
-  const { startExplore, stopExplore } = useUiStore.getState();
+  const onStool = useUiStore((s) => s.onStool);
+  const night = useUiStore((s) => s.night);
+  const spot = useUiStore((s) => s.spot);
+  const { startExplore, stopExplore, setOnStool } = useUiStore.getState();
 
-  // Esc while exploring: first let go of a pinned book card, then leave.
+  // Esc while exploring: first let go of a pinned book card, then leave. Space steps on or off the stool.
   useEffect(() => {
     if (!exploring) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
       const ui = useUiStore.getState();
+      // A focused button answers Space itself; a text field keeps its space.
+      if (e.code === 'Space' && !e.repeat && !isTypingTarget(e.target) && !(e.target instanceof HTMLButtonElement)) {
+        e.preventDefault();
+        ui.setOnStool(!ui.onStool);
+      }
+      if (e.key !== 'Escape') return;
       if (ui.exploreCard?.pinned) ui.setExploreCard(null);
       else ui.stopExplore();
     };
@@ -70,7 +79,13 @@ export function RoomPage() {
           <X data-icon="inline-start" aria-hidden />
           Keluar
         </Button>
-        <p className="explore-hint">WASD/panah untuk berjalan · Shift lari · seret untuk menoleh · klik lantai untuk berjalan ke sana · Esc keluar</p>
+        <Button variant="outline" className="explore-stool" aria-pressed={onStool} onClick={() => setOnStool(!onStool)}>
+          <MoveUp data-icon="inline-start" aria-hidden />
+          {onStool ? 'Turun' : 'Naik bangku'}
+        </Button>
+        <p className="explore-hint">
+          WASD/panah untuk berjalan · Shift lari · seret untuk menoleh · klik lantai untuk berjalan ke sana · Space naik bangku · Esc keluar
+        </p>
         <ExploreCard />
       </div>
     );
@@ -134,6 +149,14 @@ export function RoomPage() {
             Jelajahi
           </Button>
           <PhotoButton />
+          <Button variant="ghost" className="aria-pressed:bg-muted" aria-pressed={night} onClick={() => useUiStore.getState().setNight(!night)}>
+            <Moon data-icon="inline-start" aria-hidden />
+            Lampu malam
+          </Button>
+          <Button variant="ghost" className="aria-pressed:bg-muted" aria-pressed={spot} onClick={() => useUiStore.getState().setSpot(!spot)}>
+            <Lamp data-icon="inline-start" aria-hidden />
+            Sorot rak
+          </Button>
           <AddShelfMenu />
           <RoomSettings />
         </div>

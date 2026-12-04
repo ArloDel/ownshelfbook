@@ -15,14 +15,25 @@ export const MAX_PITCH = Math.PI / 3;
 export const LOOK_RAD_PER_PX = (0.25 * Math.PI) / 180;
 const EYE_CM = 160;
 const HEAD_ROOM_CM = 20;
+/** How much higher the eye is when standing on a stool. */
+export const STOOL_CM = 45;
+/** How fast the eye goes up onto or down off the stool (≈ 0.3 s). */
+const EYE_SPEED_CM = 150;
 const START_DISTANCE_CM = 150;
 const STOP_SHORT_CM = 30;
 const SEARCH_STEP_CM = 10;
 /** Points tried on each search ring are about this far apart (cm). */
 const SEARCH_SPACING_CM = 10;
 
-export function eyeHeightCm(room: Room): number {
-  return room.heightCm < EYE_CM + HEAD_ROOM_CM ? room.heightCm - HEAD_ROOM_CM : EYE_CM;
+export function eyeHeightCm(room: Room, onStool = false): number {
+  return Math.min(EYE_CM + (onStool ? STOOL_CM : 0), room.heightCm - HEAD_ROOM_CM);
+}
+
+/** One frame of the eye moving toward its height; at once when motion is reduced. */
+export function stepEye(cur: number, target: number, dt: number, reduced: boolean): number {
+  const step = EYE_SPEED_CM * dt;
+  if (reduced || Math.abs(target - cur) <= step) return target;
+  return cur + Math.sign(target - cur) * step;
 }
 
 /** Inside a shelf's turned footprint, grown by the body radius. */

@@ -70,4 +70,50 @@ describe('Jelajahi', () => {
     await user.keyboard('{Escape}');
     expect(useUiStore.getState().exploring).toBe(false);
   });
+
+  test('the stool button and Space step up and down; Space in a field does not', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <input aria-label="ketik" />
+        <RoomPage />
+      </>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Jelajahi' }));
+    await user.click(screen.getByRole('button', { name: 'Naik bangku' }));
+    expect(useUiStore.getState().onStool).toBe(true);
+    expect(screen.getByRole('button', { name: 'Turun' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Turun' }));
+    expect(useUiStore.getState().onStool).toBe(false);
+    screen.getByRole('button', { name: 'Naik bangku' }).blur();
+    await user.keyboard(' ');
+    expect(useUiStore.getState().onStool).toBe(true);
+    await user.click(screen.getByLabelText('ketik'));
+    await user.keyboard(' ');
+    expect(useUiStore.getState().onStool).toBe(true);
+  });
+});
+
+test('the night light button turns the room dark and back', async () => {
+  useUiStore.setState({ night: false });
+  const user = userEvent.setup();
+  render(<RoomPage />);
+  const toolbar = screen.getByRole('toolbar', { name: 'Alat ruang' });
+  await user.click(within(toolbar).getByRole('button', { name: 'Lampu malam' }));
+  expect(useUiStore.getState().night).toBe(true);
+  expect(within(toolbar).getByRole('button', { name: 'Lampu malam' })).toHaveAttribute('aria-pressed', 'true');
+  await user.click(within(toolbar).getByRole('button', { name: 'Lampu malam' }));
+  expect(useUiStore.getState().night).toBe(false);
+});
+
+test('the spotlight button turns shelf spotlights on and off', async () => {
+  useUiStore.setState({ spot: false });
+  const user = userEvent.setup();
+  render(<RoomPage />);
+  const toolbar = screen.getByRole('toolbar', { name: 'Alat ruang' });
+  await user.click(within(toolbar).getByRole('button', { name: 'Sorot rak' }));
+  expect(useUiStore.getState().spot).toBe(true);
+  expect(within(toolbar).getByRole('button', { name: 'Sorot rak' })).toHaveAttribute('aria-pressed', 'true');
+  await user.click(within(toolbar).getByRole('button', { name: 'Sorot rak' }));
+  expect(useUiStore.getState().spot).toBe(false);
 });

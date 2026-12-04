@@ -8,8 +8,6 @@ import { useDataStore } from '../store/dataStore';
 import { useUiStore } from '../store/uiStore';
 import { bookLabel, placementLabel } from './common/labels';
 
-const HIGHLIGHT_MS = 3000;
-
 type Option = { kind: 'series'; name: string; count: number } | { kind: 'book'; book: Book };
 
 export function SearchBox() {
@@ -59,10 +57,8 @@ export function SearchBox() {
       ui.setUnplacedFilter(bookLabel(b));
       ui.focusBook(b.id, null);
     }
+    // The book stays lit until the user turns or zooms the room (see Scene).
     close();
-    setTimeout(() => {
-      if (useUiStore.getState().highlightBookId === b.id) useUiStore.getState().focusBook(null, null);
-    }, HIGHLIGHT_MS);
   }
 
   const show = open && query.trim() !== '';

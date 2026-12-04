@@ -32,6 +32,12 @@ export interface UiState {
   /** Walking around the room (Jelajahi): no panels, no editing. */
   exploring: boolean;
   exploreCard: ExploreCard | null;
+  /** Standing on a stool while exploring: the eye is higher, to see the back rows of tall shelves. */
+  onStool: boolean;
+  /** The room lit by a lamp at night instead of daylight; kept for the next visit. */
+  night: boolean;
+  /** A spotlight over every shelf; kept for the next visit. */
+  spot: boolean;
   setPage(page: Page): void;
   setMode(mode: Mode): void;
   selectShelf(id: string | null): void;
@@ -51,7 +57,13 @@ export interface UiState {
   startExplore(): void;
   stopExplore(): void;
   setExploreCard(card: ExploreCard | null): void;
+  setOnStool(on: boolean): void;
+  setNight(on: boolean): void;
+  setSpot(on: boolean): void;
 }
+
+const NIGHT_KEY = 'ownshelfbook.night';
+const SPOT_KEY = 'ownshelfbook.spot';
 
 export const createUiStore = () =>
   create<UiState>()((set, get) => ({
@@ -70,6 +82,9 @@ export const createUiStore = () =>
     openSeries: null,
     exploring: false,
     exploreCard: null,
+    onStool: false,
+    night: localStorage.getItem(NIGHT_KEY) === '1',
+    spot: localStorage.getItem(SPOT_KEY) === '1',
     // Exploring belongs to the room page: leaving it ends the walk.
     setPage: (page) => set(page === 'room' ? { page } : { page, exploring: false, exploreCard: null }),
     setMode: (mode) => set({ mode, selectedSlot: null }),
@@ -90,9 +105,18 @@ export const createUiStore = () =>
     setCollectionType: (collectionType) => set({ collectionType }),
     openSeriesView: (openSeries) => set({ openSeries }),
     closeSeries: (type) => set({ openSeries: null, collectionType: type ?? get().collectionType }),
-    startExplore: () => set({ exploring: true, selectedShelfId: null, selectedSlot: null, focusShelfId: null, exploreCard: null }),
+    startExplore: () => set({ exploring: true, selectedShelfId: null, selectedSlot: null, focusShelfId: null, exploreCard: null, onStool: false }),
     stopExplore: () => set({ exploring: false, exploreCard: null }),
     setExploreCard: (exploreCard) => set({ exploreCard }),
+    setOnStool: (onStool) => set({ onStool }),
+    setNight: (night) => {
+      localStorage.setItem(NIGHT_KEY, night ? '1' : '0');
+      set({ night });
+    },
+    setSpot: (spot) => {
+      localStorage.setItem(SPOT_KEY, spot ? '1' : '0');
+      set({ spot });
+    },
   }));
 
 export const useUiStore = createUiStore();

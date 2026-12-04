@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { Vector3 } from 'three';
 import { useDataStore } from '../../store/dataStore';
+import { useUiStore } from '../../store/uiStore';
 import { prefersReducedMotion } from './motion';
 import {
   eyeHeightCm,
@@ -10,6 +11,7 @@ import {
   moveWithCollision,
   RUN_SPEED_CM,
   startPoint,
+  stepEye,
   stepToward,
   WALK_SPEED_CM,
   walkKey,
@@ -35,6 +37,7 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
   const held = useRef(new Set<string>());
   const run = useRef(false);
   const reduced = useRef(prefersReducedMotion());
+  const eye = useRef(eyeHeightCm(useDataStore.getState().room));
 
   // Enter: remember the orbit camera, stand at the start point. Leave: put the orbit camera back.
   useEffect(() => {
@@ -141,7 +144,8 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
       pos.current = next;
       if (step.done || stuck) walkTarget.current = null;
     }
-    camera.position.set(pos.current.x / 100, eyeHeightCm(room) / 100, pos.current.z / 100);
+    eye.current = stepEye(eye.current, eyeHeightCm(room, useUiStore.getState().onStool), dt, reduced.current);
+    camera.position.set(pos.current.x / 100, eye.current / 100, pos.current.z / 100);
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
   });
 

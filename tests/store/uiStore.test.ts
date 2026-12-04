@@ -46,6 +46,16 @@ describe('exploring', () => {
     expect(s.getState()).toMatchObject({ exploring: false, exploreCard: null });
   });
 
+  test('a walk always starts on the floor, off the stool', () => {
+    const s = createUiStore();
+    s.getState().startExplore();
+    s.getState().setOnStool(true);
+    expect(s.getState().onStool).toBe(true);
+    s.getState().stopExplore();
+    s.getState().startExplore();
+    expect(s.getState().onStool).toBe(false);
+  });
+
   test('going to the collection ends exploring', () => {
     const s = createUiStore();
     s.getState().startExplore();
@@ -75,4 +85,20 @@ test('a series opens over the catalog and closes back to it, on its own tab when
   expect(s.getState()).toMatchObject({ collectionType: 'komik', openSeries: null });
   s.getState().closeSeries();
   expect(s.getState().collectionType).toBe('komik');
+});
+
+test('night light is remembered for the next visit', () => {
+  localStorage.clear();
+  expect(createUiStore().getState().night).toBe(false);
+  createUiStore().getState().setNight(true);
+  expect(createUiStore().getState().night).toBe(true);
+  localStorage.clear();
+});
+
+test('shelf spotlights are remembered for the next visit', () => {
+  localStorage.clear();
+  expect(createUiStore().getState().spot).toBe(false);
+  createUiStore().getState().setSpot(true);
+  expect(createUiStore().getState().spot).toBe(true);
+  localStorage.clear();
 });

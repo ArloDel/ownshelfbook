@@ -86,6 +86,13 @@ export function spineBands([w, h, d]: [number, number, number]): Band[] {
   ];
 }
 
+export const PAPER_COLOR = '#f1e9d8';
+
+/** The page block: paper showing on top, bottom and fore edge, between the covers and short of the spine. */
+export function pageBlock([w, h, d]: [number, number, number]): Band {
+  return { position: [0, 0, -0.21], size: [w * 0.88, h + 0.04, d - 0.38] };
+}
+
 /** Darker shade of a #rrggbb colour for the spine bands. */
 export function bandColor(hex: string): string {
   const n = parseInt(hex.slice(1), 16);

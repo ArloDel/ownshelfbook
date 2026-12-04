@@ -2,8 +2,10 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
 import { shelfSize } from '../../domain/shelves';
+import type { Shelf } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
+import { placedBookBoxes } from './BooksMesh';
 import { prefersReducedMotion } from './motion';
 
 const DURATION = 0.7;
@@ -11,12 +13,23 @@ const DURATION = 0.7;
 /** Seconds for the camera flight; 0 = jump straight there. */
 export const focusDuration = (reducedMotion: boolean) => (reducedMotion ? 0 : DURATION);
 
+const BOOK_DISTANCE = 0.6;
+
+/** Where the camera stands to look at a book: in front of the shelf, close by. `local` is the book centre in shelf-local cm. */
+export function bookView(shelf: Pick<Shelf, 'position' | 'elevationCm' | 'rotationY'>, [x, y, z]: [number, number, number]) {
+  const rot = (shelf.rotationY * Math.PI) / 180;
+  const [c, s] = [Math.cos(rot), Math.sin(rot)];
+  const target = new Vector3(shelf.position.x + x * c + z * s, shelf.elevationCm + y, shelf.position.z - x * s + z * c).divideScalar(100);
+  const front = new Vector3(s, 0.15, c).normalize();
+  return { target, position: target.clone().addScaledVector(front, BOOK_DISTANCE) };
+}
+
 interface Controls {
   target: Vector3;
   update(): void;
 }
 
-/** Flies the camera to the shelf named by `focusShelfId`, then clears it. */
+/** Flies the camera to the shelf named by `focusShelfId`, close to the lit book when it stands there, then clears it. */
 export function CameraFocus() {
   const focusShelfId = useUiStore((s) => s.focusShelfId);
   const controls = useThree((s) => s.controls) as unknown as Controls | null;
@@ -27,17 +40,25 @@ export function CameraFocus() {
     if (!focusShelfId || !controls) return;
     const shelf = useDataStore.getState().shelves.find((s) => s.id === focusShelfId);
     if (!shelf) return;
-    const { width, height } = shelfSize(shelf);
-    const toTarget = new Vector3(shelf.position.x / 100, (shelf.elevationCm + height / 2) / 100, shelf.position.z / 100);
-    const rot = (shelf.rotationY * Math.PI) / 180;
-    const distance = Math.max(1.1, (Math.max(width, height) / 100) * 1.4);
-    const front = new Vector3(Math.sin(rot), 0.15, Math.cos(rot)).normalize();
+    const { books, shelves } = useDataStore.getState();
+    const lit = useUiStore.getState().highlightBookId;
+    const book = lit ? placedBookBoxes(books, shelves).find((p) => p.book.id === lit && p.shelf.id === shelf.id) : undefined;
+    let view;
+    if (book) view = bookView(shelf, book.local);
+    else {
+      const { width, height } = shelfSize(shelf);
+      const target = new Vector3(shelf.position.x / 100, (shelf.elevationCm + height / 2) / 100, shelf.position.z / 100);
+      const rot = (shelf.rotationY * Math.PI) / 180;
+      const distance = Math.max(1.1, (Math.max(width, height) / 100) * 1.4);
+      const front = new Vector3(Math.sin(rot), 0.15, Math.cos(rot)).normalize();
+      view = { target, position: target.clone().addScaledVector(front, distance) };
+    }
     anim.current = {
       t: 0,
       fromPos: camera.position.clone(),
-      toPos: toTarget.clone().addScaledVector(front, distance),
+      toPos: view.position,
       fromTarget: controls.target.clone(),
-      toTarget,
+      toTarget: view.target,
     };
   }, [focusShelfId, controls, camera]);
 
