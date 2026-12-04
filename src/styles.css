@@ -661,6 +661,14 @@
     background: var(--surface);
     box-shadow: var(--shadow-float);
   }
+  .explore-stool {
+    position: absolute;
+    top: var(--space-6);
+    left: var(--space-6);
+    z-index: 3;
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+  }
   .explore-hint {
     position: absolute;
     left: 50%;
