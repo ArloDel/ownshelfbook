@@ -46,6 +46,16 @@ describe('exploring', () => {
     expect(s.getState()).toMatchObject({ exploring: false, exploreCard: null });
   });
 
+  test('a walk always starts on the floor, off the stool', () => {
+    const s = createUiStore();
+    s.getState().startExplore();
+    s.getState().setOnStool(true);
+    expect(s.getState().onStool).toBe(true);
+    s.getState().stopExplore();
+    s.getState().startExplore();
+    expect(s.getState().onStool).toBe(false);
+  });
+
   test('going to the collection ends exploring', () => {
     const s = createUiStore();
     s.getState().startExplore();
