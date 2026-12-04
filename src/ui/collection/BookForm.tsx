@@ -3,6 +3,7 @@ import { checkBookSize, checkIsbn } from '../../domain/books';
 import { normalizeIsbn } from '../../domain/isbn';
 import { lookupIsbn } from '../../lookup/isbnLookup';
 import { Checkbox } from '@/components/ui/checkbox';
+import { canScan, ScanIsbn } from './ScanIsbn';
 import { frontFromUrl, loadImage, NOT_AN_IMAGE, renderFront } from './spineImage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,7 @@ export function BookForm({ book, onDone }: { book?: Book; /** `key`: the series 
   const [color, setColor] = useState(book?.color ?? '#8a6d4b');
   const [isbn, setIsbn] = useState(book?.isbn ?? '');
   const [searching, setSearching] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const [found, setFound] = useState<string | null>(null);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [useCover, setUseCover] = useState(false);
@@ -48,11 +50,11 @@ export function BookForm({ book, onDone }: { book?: Book; /** `key`: the series 
   }, []);
 
   /** Fill the fields still empty from the ISBN; what was typed already stays. */
-  async function search() {
+  async function search(raw = isbn) {
     setError(null);
     setFound(null);
     setCoverUrl(null);
-    const clean = normalizeIsbn(isbn);
+    const clean = normalizeIsbn(raw);
     if (!clean) {
       setError('ISBN tidak valid. Periksa lagi angkanya.');
       return;
@@ -174,7 +176,25 @@ export function BookForm({ book, onDone }: { book?: Book; /** `key`: the series 
         <Button type="button" variant="outline" disabled={searching || !isbn.trim()} onClick={() => void search()}>
           {searching ? 'Mencari…' : 'Cari'}
         </Button>
+        {canScan() && (
+          <Button type="button" variant="outline" aria-pressed={scanning} onClick={() => setScanning(!scanning)}>
+            {scanning ? 'Tutup kamera' : 'Scan'}
+          </Button>
+        )}
       </div>
+      {scanning && (
+        <ScanIsbn
+          onFound={(code) => {
+            setScanning(false);
+            setIsbn(code);
+            void search(code);
+          }}
+          onError={(message) => {
+            setScanning(false);
+            setError(message);
+          }}
+        />
+      )}
       {found && (
         <p role="status" className="hint">
           {found}
