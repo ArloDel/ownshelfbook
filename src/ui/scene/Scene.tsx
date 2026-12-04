@@ -123,7 +123,16 @@ function SceneContent() {
         <BooksMesh books={books} shelves={shown} highlightId={highlightId} covers={covers} fronts={fronts} pickable={exploring} />
       </group>
       {exploring ? <ExploreControls walkTarget={walkTarget} /> : <CameraFocus />}
-      <OrbitControls enabled={!exploring} makeDefault target={[0, 0.8, 0]} maxPolarAngle={Math.PI / 2 - 0.05} minDistance={0.3} maxDistance={15} />
+      <OrbitControls
+        enabled={!exploring}
+        makeDefault
+        // The first touch on the room puts out a book lit by search.
+        onStart={() => useUiStore.getState().highlightBookId && useUiStore.getState().focusBook(null)}
+        target={[0, 0.8, 0]}
+        maxPolarAngle={Math.PI / 2 - 0.05}
+        minDistance={0.3}
+        maxDistance={15}
+      />
     </>
   );
 }
