@@ -70,4 +70,26 @@ describe('Jelajahi', () => {
     await user.keyboard('{Escape}');
     expect(useUiStore.getState().exploring).toBe(false);
   });
+
+  test('the stool button and Space step up and down; Space in a field does not', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <input aria-label="ketik" />
+        <RoomPage />
+      </>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Jelajahi' }));
+    await user.click(screen.getByRole('button', { name: 'Naik bangku' }));
+    expect(useUiStore.getState().onStool).toBe(true);
+    expect(screen.getByRole('button', { name: 'Turun' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Turun' }));
+    expect(useUiStore.getState().onStool).toBe(false);
+    screen.getByRole('button', { name: 'Naik bangku' }).blur();
+    await user.keyboard(' ');
+    expect(useUiStore.getState().onStool).toBe(true);
+    await user.click(screen.getByLabelText('ketik'));
+    await user.keyboard(' ');
+    expect(useUiStore.getState().onStool).toBe(true);
+  });
 });
