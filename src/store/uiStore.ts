@@ -32,6 +32,8 @@ export interface UiState {
   /** Walking around the room (Jelajahi): no panels, no editing. */
   exploring: boolean;
   exploreCard: ExploreCard | null;
+  /** Standing on a stool while exploring: the eye is higher, to see the back rows of tall shelves. */
+  onStool: boolean;
   setPage(page: Page): void;
   setMode(mode: Mode): void;
   selectShelf(id: string | null): void;
@@ -51,6 +53,7 @@ export interface UiState {
   startExplore(): void;
   stopExplore(): void;
   setExploreCard(card: ExploreCard | null): void;
+  setOnStool(on: boolean): void;
 }
 
 export const createUiStore = () =>
@@ -70,6 +73,7 @@ export const createUiStore = () =>
     openSeries: null,
     exploring: false,
     exploreCard: null,
+    onStool: false,
     // Exploring belongs to the room page: leaving it ends the walk.
     setPage: (page) => set(page === 'room' ? { page } : { page, exploring: false, exploreCard: null }),
     setMode: (mode) => set({ mode, selectedSlot: null }),
@@ -90,9 +94,10 @@ export const createUiStore = () =>
     setCollectionType: (collectionType) => set({ collectionType }),
     openSeriesView: (openSeries) => set({ openSeries }),
     closeSeries: (type) => set({ openSeries: null, collectionType: type ?? get().collectionType }),
-    startExplore: () => set({ exploring: true, selectedShelfId: null, selectedSlot: null, focusShelfId: null, exploreCard: null }),
+    startExplore: () => set({ exploring: true, selectedShelfId: null, selectedSlot: null, focusShelfId: null, exploreCard: null, onStool: false }),
     stopExplore: () => set({ exploring: false, exploreCard: null }),
     setExploreCard: (exploreCard) => set({ exploreCard }),
+    setOnStool: (onStool) => set({ onStool }),
   }));
 
 export const useUiStore = createUiStore();
