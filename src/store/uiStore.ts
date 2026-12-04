@@ -34,6 +34,8 @@ export interface UiState {
   exploreCard: ExploreCard | null;
   /** Standing on a stool while exploring: the eye is higher, to see the back rows of tall shelves. */
   onStool: boolean;
+  /** The room lit by a lamp at night instead of daylight; kept for the next visit. */
+  night: boolean;
   setPage(page: Page): void;
   setMode(mode: Mode): void;
   selectShelf(id: string | null): void;
@@ -54,7 +56,10 @@ export interface UiState {
   stopExplore(): void;
   setExploreCard(card: ExploreCard | null): void;
   setOnStool(on: boolean): void;
+  setNight(on: boolean): void;
 }
+
+const NIGHT_KEY = 'ownshelfbook.night';
 
 export const createUiStore = () =>
   create<UiState>()((set, get) => ({
@@ -74,6 +79,7 @@ export const createUiStore = () =>
     exploring: false,
     exploreCard: null,
     onStool: false,
+    night: localStorage.getItem(NIGHT_KEY) === '1',
     // Exploring belongs to the room page: leaving it ends the walk.
     setPage: (page) => set(page === 'room' ? { page } : { page, exploring: false, exploreCard: null }),
     setMode: (mode) => set({ mode, selectedSlot: null }),
@@ -98,6 +104,10 @@ export const createUiStore = () =>
     stopExplore: () => set({ exploring: false, exploreCard: null }),
     setExploreCard: (exploreCard) => set({ exploreCard }),
     setOnStool: (onStool) => set({ onStool }),
+    setNight: (night) => {
+      localStorage.setItem(NIGHT_KEY, night ? '1' : '0');
+      set({ night });
+    },
   }));
 
 export const useUiStore = createUiStore();
