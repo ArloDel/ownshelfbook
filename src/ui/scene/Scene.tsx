@@ -8,6 +8,7 @@ import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
 import { BooksMesh } from './BooksMesh';
 import { CameraFocus } from './CameraFocus';
+import { ShelfSpots } from './ShelfSpots';
 import { ExploreControls } from './ExploreControls';
 import { Lights } from './Lights';
 import { RoomMesh } from './RoomMesh';
@@ -110,6 +111,7 @@ function SceneContent() {
   return (
     <>
       <Lights />
+      <ShelfSpots shelves={shown} />
       <group scale={0.01}>
         <RoomMesh room={room} showGrid={mode === 'tata' && !exploring} closed={exploring} onFloorClick={(p) => (exploring ? walkTo(p) : mode === 'tata' && selectShelf(null))} />
         {shown.map((s) => (
