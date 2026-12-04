@@ -18,6 +18,8 @@ import { SlotHits } from './SlotHits';
 const FLOOR = new Plane(new Vector3(0, 1, 0), 0);
 const TINT_SELECTED = '#2f8a6d';
 const BACKGROUND = '#e9e2d6';
+const NIGHT_BACKGROUND = '#14161d';
+const background = (night: boolean) => (night ? NIGHT_BACKGROUND : BACKGROUND);
 const TINT_OVERLAP = '#d0392b';
 
 interface Drag {
@@ -151,7 +153,7 @@ function PhotoTaker() {
         out.height = src.height;
         const ctx = out.getContext('2d');
         if (!ctx) return null;
-        ctx.fillStyle = BACKGROUND;
+        ctx.fillStyle = background(useUiStore.getState().night);
         ctx.fillRect(0, 0, out.width, out.height);
         ctx.drawImage(src, 0, 0);
         return new Promise<Blob | null>((resolve) => out.toBlob(resolve, 'image/png'));
@@ -163,11 +165,12 @@ function PhotoTaker() {
 
 export function Scene() {
   const room = useDataStore.getState().room;
+  const night = useUiStore((s) => s.night);
   return (
     <Canvas
       shadows="soft"
       camera={{ position: [room.widthCm / 200, 1.9, room.depthCm / 100], fov: 50, near: 0.05, far: 100 }}
-      style={{ background: BACKGROUND }}
+      style={{ background: background(night) }}
       // A click on nothing interactive (a wall, the ceiling) lets go of a pinned book card.
       onPointerMissed={() => {
         const ui = useUiStore.getState();
