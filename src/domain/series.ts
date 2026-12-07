@@ -78,3 +78,12 @@ export function seriesCards(
     };
   });
 }
+
+/** Every series with missing volumes, one line each by name: `Naruto: 3, 5–7`. Empty when nothing is missing. */
+export function wishlistText(books: Book[], lastPublished: Record<string, number>): string {
+  return groupBooks(books)
+    .map(([name, list]) => [name, missingVolumes(list.map((b) => b.volume), lastPublished[name])] as const)
+    .filter(([, missing]) => missing.length > 0)
+    .map(([name, missing]) => `${name}: ${volumeRanges(missing)}`)
+    .join('\n');
+}
