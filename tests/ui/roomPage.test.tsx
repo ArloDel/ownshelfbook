@@ -126,3 +126,12 @@ test('the night light can be switched while exploring', async () => {
   expect(useUiStore.getState()).toMatchObject({ night: true, exploring: true });
   expect(screen.getByRole('button', { name: 'Lampu malam' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('shelf spotlights can be switched while exploring', async () => {
+  useUiStore.setState({ exploring: true, spot: false });
+  const user = userEvent.setup();
+  render(<RoomPage />);
+  await user.click(screen.getByRole('button', { name: 'Sorot rak' }));
+  expect(useUiStore.getState()).toMatchObject({ spot: true, exploring: true });
+  expect(screen.getByRole('button', { name: 'Sorot rak' })).toHaveAttribute('aria-pressed', 'true');
+});
