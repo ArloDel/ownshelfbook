@@ -154,3 +154,28 @@ export function walkKey(e: { code: string; ctrlKey: boolean; metaKey: boolean; a
   if (e.ctrlKey || e.metaKey || e.altKey) return null;
   return WALK_KEYS[e.code] ?? null;
 }
+
+/** Head bob while walking: `phase` counts steps (π each), `amp` is the bob height in cm. */
+export interface Bob {
+  phase: number;
+  amp: number;
+}
+const BOB_WALK = { stepCm: 75, ampCm: 1.5 };
+const BOB_RUN = { stepCm: 100, ampCm: 3 };
+/** How quickly the bob fades in and out (per second). */
+const BOB_EASE = 6;
+
+/** One frame of the bob: the phase follows the distance walked, the size eases toward walking or still. */
+export function stepBob(b: Bob, movedCm: number, dt: number, running: boolean, reduced: boolean): Bob {
+  if (reduced) return { phase: b.phase, amp: 0 };
+  const gait = running ? BOB_RUN : BOB_WALK;
+  const target = movedCm > 0 ? gait.ampCm : 0;
+  const amp = b.amp + (target - b.amp) * Math.min(1, dt * BOB_EASE);
+  return { phase: b.phase + (movedCm / gait.stepCm) * Math.PI, amp: amp < 0.001 ? 0 : amp };
+}
+
+/** The eye offset in cm: up and down once a step, side to side once every two steps. */
+export function bobOffset(b: Bob): { up: number; side: number } {
+  if (b.amp === 0) return { up: 0, side: 0 };
+  return { up: b.amp * Math.sin(b.phase * 2), side: b.amp * 0.5 * Math.sin(b.phase) };
+}
