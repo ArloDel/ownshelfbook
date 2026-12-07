@@ -5,17 +5,20 @@ import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
 import { prefersReducedMotion } from './motion';
 import {
+  bobOffset,
   eyeHeightCm,
   isTypingTarget,
   look,
   moveWithCollision,
   RUN_SPEED_CM,
   startPoint,
+  stepBob,
   stepEye,
   stepToward,
   WALK_SPEED_CM,
   walkKey,
   walkStraight,
+  type Bob,
   type Floor,
 } from './walk';
 
@@ -38,6 +41,7 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
   const run = useRef(false);
   const reduced = useRef(prefersReducedMotion());
   const eye = useRef(eyeHeightCm(useDataStore.getState().room));
+  const bob = useRef<Bob>({ phase: 0, amp: 0 });
 
   // Enter: remember the orbit camera, stand at the start point. Leave: put the orbit camera back.
   useEffect(() => {
@@ -122,6 +126,7 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
     const speed = (run.current ? RUN_SPEED_CM : WALK_SPEED_CM) * dt;
     const { yaw, pitch } = view.current;
     const h = held.current;
+    const before = pos.current;
     const f = (h.has('fwd') ? 1 : 0) - (h.has('back') ? 1 : 0);
     const r = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0);
     if (f || r) {
@@ -145,7 +150,15 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
       if (step.done || stuck) walkTarget.current = null;
     }
     eye.current = stepEye(eye.current, eyeHeightCm(room, useUiStore.getState().onStool), dt, reduced.current);
-    camera.position.set(pos.current.x / 100, eye.current / 100, pos.current.z / 100);
+    const moved = Math.hypot(pos.current.x - before.x, pos.current.z - before.z);
+    bob.current = stepBob(bob.current, moved, dt, run.current, reduced.current);
+    const { up, side } = bobOffset(bob.current);
+    // Sway goes along the camera's right, which on the floor is (cos yaw, −sin yaw).
+    camera.position.set(
+      (pos.current.x + Math.cos(yaw) * side) / 100,
+      (eye.current + up) / 100,
+      (pos.current.z - Math.sin(yaw) * side) / 100,
+    );
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
   });
 
