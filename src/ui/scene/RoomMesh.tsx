@@ -1,9 +1,13 @@
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Room } from '../../domain/types';
+import { useUiStore } from '../../store/uiStore';
 import { hitFirst, isClick } from './clicks';
 
 const WALL = 4;
 const BASEBOARD = { height: 8, thickness: 1.5, color: '#f7f2ea' };
+/** Grid lines are unlit: at night they would glow, so they get dark colours of their own. */
+const GRID_DAY = ['#c7b79c', '#cfc1a8'] as const;
+const GRID_NIGHT = ['#3b342c', '#332d27'] as const;
 
 export interface WallBox {
   key: 'back' | 'left' | 'front' | 'right' | 'ceiling';
@@ -64,6 +68,7 @@ export function RoomMesh({
 }) {
   const { widthCm: w, depthCm: d } = room;
   const walls = roomWalls(room, closed);
+  const grid = useUiStore((s) => (s.night ? GRID_NIGHT : GRID_DAY));
   return (
     <group>
       <mesh
@@ -80,7 +85,7 @@ export function RoomMesh({
         <planeGeometry args={[w, d]} />
         <meshStandardMaterial color="#cdb594" roughness={0.75} />
       </mesh>
-      {showGrid && <gridHelper args={[Math.max(w, d), Math.round(Math.max(w, d) / 50), '#c7b79c', '#cfc1a8']} position-y={0.05} />}
+      {showGrid && <gridHelper args={[Math.max(w, d), Math.round(Math.max(w, d) / 50), ...grid]} position-y={0.05} />}
       {walls.map((wall) => (
         <mesh key={wall.key} position={wall.position} receiveShadow>
           <boxGeometry args={wall.size} />

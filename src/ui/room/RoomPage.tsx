@@ -79,10 +79,20 @@ export function RoomPage() {
           <X data-icon="inline-start" aria-hidden />
           Keluar
         </Button>
-        <Button variant="outline" className="explore-stool" aria-pressed={onStool} onClick={() => setOnStool(!onStool)}>
-          <MoveUp data-icon="inline-start" aria-hidden />
-          {onStool ? 'Turun' : 'Naik bangku'}
-        </Button>
+        <div className="explore-tools">
+          <Button variant="outline" aria-pressed={onStool} onClick={() => setOnStool(!onStool)}>
+            <MoveUp data-icon="inline-start" aria-hidden />
+            {onStool ? 'Turun' : 'Naik bangku'}
+          </Button>
+          <Button variant="outline" className="aria-pressed:bg-muted" aria-pressed={night} onClick={() => useUiStore.getState().setNight(!night)}>
+            <Moon data-icon="inline-start" aria-hidden />
+            Lampu malam
+          </Button>
+          <Button variant="outline" className="aria-pressed:bg-muted" aria-pressed={spot} onClick={() => useUiStore.getState().setSpot(!spot)}>
+            <Lamp data-icon="inline-start" aria-hidden />
+            Sorot rak
+          </Button>
+        </div>
         <p className="explore-hint">
           WASD/panah untuk berjalan · Shift lari · seret untuk menoleh · klik lantai untuk berjalan ke sana · Space naik bangku · Esc keluar
         </p>

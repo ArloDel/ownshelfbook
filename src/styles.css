@@ -284,6 +284,15 @@
     border: 1px solid var(--line);
     border-radius: var(--radius);
   }
+  .stats:has(+ .stats) {
+    margin-bottom: var(--space-2);
+  }
+  .wishlist {
+    margin: var(--space-3) 0 var(--space-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    white-space: pre-wrap;
+  }
   .stats summary {
     cursor: pointer;
     font-weight: 500;
@@ -661,11 +670,15 @@
     background: var(--surface);
     box-shadow: var(--shadow-float);
   }
-  .explore-stool {
+  .explore-tools {
     position: absolute;
     top: var(--space-6);
     left: var(--space-6);
     z-index: 3;
+    display: flex;
+    gap: var(--space-2);
+  }
+  .explore-tools > button {
     background: var(--surface);
     box-shadow: var(--shadow-float);
   }
