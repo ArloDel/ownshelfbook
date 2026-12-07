@@ -11,6 +11,7 @@ import { SeriesDetail } from './SeriesDetail';
 import { SeriesForm } from './SeriesForm';
 import { SeriesGrid, type StatusFilter } from './SeriesGrid';
 import { StatsPanel } from './StatsPanel';
+import { WishlistPanel } from './WishlistPanel';
 
 /** The catalog: a grid of series, or the one series opened from it. */
 export function CollectionPage() {
@@ -100,6 +101,7 @@ export function CollectionPage() {
       {books.length > 0 && (
         <div hidden={openSeries !== null}>
           <StatsPanel />
+          <WishlistPanel />
         </div>
       )}
 
