@@ -670,11 +670,15 @@
     background: var(--surface);
     box-shadow: var(--shadow-float);
   }
-  .explore-stool {
+  .explore-tools {
     position: absolute;
     top: var(--space-6);
     left: var(--space-6);
     z-index: 3;
+    display: flex;
+    gap: var(--space-2);
+  }
+  .explore-tools > button {
     background: var(--surface);
     box-shadow: var(--shadow-float);
   }
