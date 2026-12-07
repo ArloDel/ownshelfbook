@@ -88,6 +88,10 @@ export function RoomPage() {
             <Moon data-icon="inline-start" aria-hidden />
             Lampu malam
           </Button>
+          <Button variant="outline" className="aria-pressed:bg-muted" aria-pressed={spot} onClick={() => useUiStore.getState().setSpot(!spot)}>
+            <Lamp data-icon="inline-start" aria-hidden />
+            Sorot rak
+          </Button>
         </div>
         <p className="explore-hint">
           WASD/panah untuk berjalan · Shift lari · seret untuk menoleh · klik lantai untuk berjalan ke sana · Space naik bangku · Esc keluar
