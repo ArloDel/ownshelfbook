@@ -33,3 +33,11 @@ test('without gaps the wishlist says nothing is missing', async () => {
   expect(within(list).getByText('Tidak ada volume yang hilang.')).toBeInTheDocument();
   expect(within(list).queryByRole('button', { name: 'Salin' })).not.toBeInTheDocument();
 });
+
+test('a refused clipboard says the copy failed', async () => {
+  await useDataStore.getState().addSeries({ series: 'Naruto', type: 'komik', from: 2, to: 3 });
+  const { user, list } = await openWishlist();
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
+  await user.click(within(list).getByRole('button', { name: 'Salin' }));
+  expect(within(list).getByRole('button', { name: 'Gagal menyalin, coba lagi' })).toBeInTheDocument();
+});
