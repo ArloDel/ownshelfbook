@@ -1,5 +1,5 @@
 import { createBook, createSeriesBooks } from '../../src/domain/books';
-import { groupBooks, missingVolumes, seriesCards, volumeRanges } from '../../src/domain/series';
+import { groupBooks, missingVolumes, seriesCards, volumeRanges, wishlistText } from '../../src/domain/series';
 
 test('gaps between owned volumes are missing', () => {
   expect(missingVolumes([1, 2, 4, 5])).toEqual([3]);
@@ -82,4 +82,16 @@ test('books added out of order are put in volume order, also for the cover', () 
   const [v1, v2, v3] = createSeriesBooks({ series: 'Naruto', type: 'komik', from: 1, to: 3 });
   expect(groupBooks([v3, v1, v2])).toEqual([['Naruto', [v1, v2, v3]]]);
   expect(seriesCards([v3, v1, v2], { [v3.id]: 'data:3', [v2.id]: 'data:2' }, {})[0].coverBookId).toBe(v2.id);
+});
+
+test('the wishlist lists every series with gaps, one line each, by name', () => {
+  const naruto = createSeriesBooks({ series: 'Naruto', type: 'komik', from: 1, to: 8 }).filter((b) => ![3, 5, 6].includes(b.volume!));
+  const bleach = createSeriesBooks({ series: 'Bleach', type: 'komik', from: 1, to: 2 });
+  const full = createSeriesBooks({ series: 'One Piece', type: 'komik', from: 1, to: 2 });
+  const single = createBook({ title: 'Laskar Pelangi', type: 'buku' });
+  expect(wishlistText([...naruto, ...bleach, ...full, single], { Bleach: 4, Naruto: 7 })).toBe('Bleach: 3–4\nNaruto: 3, 5–6');
+});
+
+test('a collection without gaps has an empty wishlist', () => {
+  expect(wishlistText(createSeriesBooks({ series: 'Naruto', type: 'komik', from: 1, to: 3 }), {})).toBe('');
 });
