@@ -9,11 +9,16 @@ export function WishlistPanel() {
   const lastPublished = useDataStore((s) => s.lastPublished);
   const titleId = useId();
   const text = useMemo(() => wishlistText(books, lastPublished), [books, lastPublished]);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'ya' | 'gagal' | null>(null);
 
   async function copy() {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
+    // Refused without permission; no clipboard at all outside a secure page (http on the LAN).
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied('ya');
+    } catch {
+      setCopied('gagal');
+    }
   }
 
   return (
@@ -23,7 +28,7 @@ export function WishlistPanel() {
         <>
           <pre className="wishlist">{text}</pre>
           <Button size="sm" variant="outline" onClick={() => void copy()}>
-            {copied ? 'Tersalin' : 'Salin'}
+            {copied === 'ya' ? 'Tersalin' : copied === 'gagal' ? 'Gagal menyalin, coba lagi' : 'Salin'}
           </Button>
         </>
       ) : (
