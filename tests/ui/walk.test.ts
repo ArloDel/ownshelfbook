@@ -1,5 +1,5 @@
 import { createShelf, shelfSize } from '../../src/domain/shelves';
-import { eyeHeightCm, isBlocked, look, moveWithCollision, startPoint, stepEye, stepToward } from '../../src/ui/scene/walk';
+import { bobOffset, eyeHeightCm, isBlocked, look, moveWithCollision, startPoint, stepBob, stepEye, stepToward } from '../../src/ui/scene/walk';
 
 const room = { widthCm: 500, depthCm: 400, heightCm: 260 };
 
@@ -132,5 +132,43 @@ describe('review fixes', () => {
     expect(walkKey({ code: 'KeyW', ctrlKey: true, metaKey: false, altKey: false })).toBeNull();
     expect(walkKey({ code: 'KeyS', ctrlKey: false, metaKey: true, altKey: false })).toBeNull();
     expect(walkKey({ code: 'KeyQ', ctrlKey: false, metaKey: false, altKey: false })).toBeNull();
+  });
+});
+
+describe('head bob', () => {
+  const still = { phase: 0, amp: 0 };
+  /** Walk for `s` seconds at `cmPerS`, 60 frames a second. */
+  const walk = (b: typeof still, s: number, cmPerS: number, running = false, reduced = false) => {
+    for (let i = 0; i < s * 60; i++) b = stepBob(b, cmPerS / 60, 1 / 60, running, reduced);
+    return b;
+  };
+
+  test('standing still never bobs', () => {
+    const b = walk(still, 1, 0);
+    expect(b.amp).toBe(0);
+    expect(bobOffset(b)).toEqual({ up: 0, side: 0 });
+  });
+
+  test('walking eases the bob in, and stopping eases it out', () => {
+    const first = stepBob(still, 140 / 60, 1 / 60, false, false);
+    const walking = walk(still, 1, 140);
+    expect(first.amp).toBeGreaterThan(0);
+    expect(first.amp).toBeLessThan(walking.amp / 2);
+    const justStopped = stepBob(walking, 0, 1 / 60, false, false);
+    expect(justStopped.amp).toBeGreaterThan(walking.amp / 2);
+    expect(walk(walking, 1, 0).amp).toBeLessThan(0.05);
+  });
+
+  test('running bobs bigger and faster', () => {
+    const walking = walk(still, 1, 140);
+    const running = walk(still, 1, 280, true);
+    expect(running.amp).toBeGreaterThan(walking.amp);
+    expect(running.phase).toBeGreaterThan(walking.phase);
+  });
+
+  test('reduced motion never bobs', () => {
+    const b = walk(still, 1, 280, true, true);
+    expect(b.amp).toBe(0);
+    expect(bobOffset(b)).toEqual({ up: 0, side: 0 });
   });
 });
