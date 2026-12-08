@@ -110,6 +110,16 @@ describe('Jelajahi', () => {
     await user.keyboard('n');
     expect(useUiStore.getState().night).toBe(true);
   });
+
+  test('L switches shelf spotlights', async () => {
+    useUiStore.setState({ exploring: true, spot: false });
+    const user = userEvent.setup();
+    render(<RoomPage />);
+    await user.keyboard('l');
+    expect(useUiStore.getState().spot).toBe(true);
+    await user.keyboard('l');
+    expect(useUiStore.getState().spot).toBe(false);
+  });
 });
 
 test('the night light button turns the room dark and back', async () => {
