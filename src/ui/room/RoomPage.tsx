@@ -27,6 +27,17 @@ const HINTS: Record<Mode, string> = {
 const PICK_SLOT = 'Klik salah satu slot rak di ruang 3D untuk mengisinya.';
 
 /** The 3D room fills the page; lists and editors float over it and appear only when needed. */
+/** True while the mouse is locked to the 3D view (exploring with mouse look). */
+function usePointerLocked() {
+  const [locked, setLocked] = useState(() => !!document.pointerLockElement);
+  useEffect(() => {
+    const onChange = () => setLocked(!!document.pointerLockElement);
+    document.addEventListener('pointerlockchange', onChange);
+    return () => document.removeEventListener('pointerlockchange', onChange);
+  }, []);
+  return locked;
+}
+
 export function RoomPage() {
   const mode = useUiStore((s) => s.mode);
   const setMode = useUiStore((s) => s.setMode);
@@ -38,6 +49,7 @@ export function RoomPage() {
   const unplacedCount = useDataStore((s) => s.books.filter((b) => b.placement === null).length);
   const [listOpen, setListOpen] = useState(true);
   const exploring = useUiStore((s) => s.exploring);
+  const locked = usePointerLocked();
   const onStool = useUiStore((s) => s.onStool);
   const night = useUiStore((s) => s.night);
   const spot = useUiStore((s) => s.spot);
@@ -101,6 +113,7 @@ export function RoomPage() {
         <p className="explore-hint">
           WASD/panah untuk berjalan · Shift lari · seret untuk menoleh · klik lantai untuk berjalan ke sana · Space naik bangku · Esc keluar
         </p>
+        {locked && <div className="explore-aim" aria-hidden />}
         <ExploreCard />
       </div>
     );
