@@ -90,6 +90,30 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
     };
   }, [walkTarget]);
 
+  // The first mouse click locks the pointer and does nothing else: it is not a walk or a pick.
+  // Touch has no pointer lock and keeps dragging to look.
+  useEffect(() => {
+    let swallow = false;
+    const downC = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || document.pointerLockElement === dom) return;
+      swallow = true;
+      e.stopPropagation();
+      void dom.requestPointerLock()?.catch?.(() => {});
+    };
+    const clickC = (e: MouseEvent) => {
+      if (!swallow) return;
+      swallow = false;
+      e.stopPropagation();
+    };
+    dom.addEventListener('pointerdown', downC);
+    dom.addEventListener('click', clickC);
+    return () => {
+      dom.removeEventListener('pointerdown', downC);
+      dom.removeEventListener('click', clickC);
+      if (document.pointerLockElement === dom) document.exitPointerLock();
+    };
+  }, [dom]);
+
   // Dragging on the canvas turns the view (mouse and touch alike).
   useEffect(() => {
     let last: { x: number; y: number } | null = null;
