@@ -205,6 +205,9 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
       (pos.current.z - Math.sin(yaw) * side) / 100,
     );
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    // Walking with the keys changes what is in the middle without a mouse event: point again.
+    // ponytail: one raycast a frame while locked; only on movement if rooms ever get huge.
+    if (document.pointerLockElement === dom) get().events.update?.();
   });
 
   return null;
