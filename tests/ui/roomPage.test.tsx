@@ -92,6 +92,24 @@ describe('Jelajahi', () => {
     await user.keyboard(' ');
     expect(useUiStore.getState().onStool).toBe(true);
   });
+
+  test('N switches the night light; not while typing or with Ctrl', async () => {
+    useUiStore.setState({ exploring: true, night: false });
+    const user = userEvent.setup();
+    render(
+      <>
+        <input aria-label="ketik" />
+        <RoomPage />
+      </>,
+    );
+    await user.keyboard('n');
+    expect(useUiStore.getState().night).toBe(true);
+    await user.keyboard('{Control>}n{/Control}');
+    expect(useUiStore.getState().night).toBe(true);
+    await user.click(screen.getByLabelText('ketik'));
+    await user.keyboard('n');
+    expect(useUiStore.getState().night).toBe(true);
+  });
 });
 
 test('the night light button turns the room dark and back', async () => {
