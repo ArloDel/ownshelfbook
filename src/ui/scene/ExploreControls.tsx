@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree, type RootState } from '@react-three/fiber';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { Vector3 } from 'three';
 import { useDataStore } from '../../store/dataStore';
@@ -28,13 +28,14 @@ interface Orbit {
 }
 
 /**
- * First-person walking while exploring: keys walk, dragging looks, a clicked floor spot is walked to.
+ * First-person walking while exploring: keys walk, the locked mouse (or a drag) looks, a clicked floor spot is walked to.
  * The orbit controls stay mounted but disabled; on leaving, the orbit camera comes back as it was.
  */
 export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<Floor | null> }) {
   const camera = useThree((s) => s.camera);
   const dom = useThree((s) => s.gl.domElement);
   const orbit = useThree((s) => s.controls) as unknown as Orbit | null;
+  const get = useThree((s) => s.get);
   const pos = useRef<Floor>({ x: 0, z: 0 });
   const view = useRef({ yaw: 0, pitch: 0 });
   const held = useRef(new Set<string>());
@@ -90,13 +91,57 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
     };
   }, [walkTarget]);
 
-  // Dragging on the canvas turns the view (mouse and touch alike).
+  // The first mouse click locks the pointer and does nothing else: it is not a walk or a pick.
+  // Touch has no pointer lock and keeps dragging to look.
+  useEffect(() => {
+    let swallow = false;
+    const downC = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || document.pointerLockElement === dom) return;
+      swallow = true;
+      e.stopPropagation();
+      void dom.requestPointerLock()?.catch?.(() => {});
+    };
+    const clickC = (e: MouseEvent) => {
+      if (!swallow) return;
+      swallow = false;
+      e.stopPropagation();
+    };
+    dom.addEventListener('pointerdown', downC);
+    dom.addEventListener('click', clickC);
+    return () => {
+      dom.removeEventListener('pointerdown', downC);
+      dom.removeEventListener('click', clickC);
+      if (document.pointerLockElement === dom) document.exitPointerLock();
+    };
+  }, [dom]);
+
+  // Locked, there is no cursor: books and the floor are pointed at from the middle of the screen.
+  useEffect(() => {
+    const own = get().events.compute;
+    const centre = (_e: unknown, state: RootState) => {
+      state.pointer.set(0, 0);
+      state.raycaster.setFromCamera(state.pointer, state.camera);
+    };
+    const onLock = () => get().setEvents({ compute: document.pointerLockElement === dom ? centre : own });
+    document.addEventListener('pointerlockchange', onLock);
+    return () => {
+      document.removeEventListener('pointerlockchange', onLock);
+      get().setEvents({ compute: own });
+    };
+  }, [dom, get]);
+
+  // Moving the locked mouse, or dragging on the canvas (touch, or a mouse not locked), turns the view.
   useEffect(() => {
     let last: { x: number; y: number } | null = null;
     const downP = (e: PointerEvent) => {
       last = { x: e.clientX, y: e.clientY };
     };
     const moveP = (e: PointerEvent) => {
+      // Locked: the mouse turns the view by how far it moves, no button needed.
+      if (document.pointerLockElement === dom) {
+        view.current = look(view.current.yaw, view.current.pitch, e.movementX, e.movementY);
+        return;
+      }
       if (!last) return;
       view.current = look(view.current.yaw, view.current.pitch, e.clientX - last.x, e.clientY - last.y);
       last = { x: e.clientX, y: e.clientY };
@@ -160,6 +205,9 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
       (pos.current.z - Math.sin(yaw) * side) / 100,
     );
     camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    // Walking with the keys changes what is in the middle without a mouse event: point again.
+    // ponytail: one raycast a frame while locked; only on movement if rooms ever get huge.
+    if (document.pointerLockElement === dom) get().events.update?.();
   });
 
   return null;
