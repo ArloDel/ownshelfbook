@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree, type RootState } from '@react-three/fiber';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { Vector3 } from 'three';
 import { useDataStore } from '../../store/dataStore';
@@ -35,6 +35,7 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
   const camera = useThree((s) => s.camera);
   const dom = useThree((s) => s.gl.domElement);
   const orbit = useThree((s) => s.controls) as unknown as Orbit | null;
+  const get = useThree((s) => s.get);
   const pos = useRef<Floor>({ x: 0, z: 0 });
   const view = useRef({ yaw: 0, pitch: 0 });
   const held = useRef(new Set<string>());
@@ -113,6 +114,21 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
       if (document.pointerLockElement === dom) document.exitPointerLock();
     };
   }, [dom]);
+
+  // Locked, there is no cursor: books and the floor are pointed at from the middle of the screen.
+  useEffect(() => {
+    const own = get().events.compute;
+    const centre = (_e: unknown, state: RootState) => {
+      state.pointer.set(0, 0);
+      state.raycaster.setFromCamera(state.pointer, state.camera);
+    };
+    const onLock = () => get().setEvents({ compute: document.pointerLockElement === dom ? centre : own });
+    document.addEventListener('pointerlockchange', onLock);
+    return () => {
+      document.removeEventListener('pointerlockchange', onLock);
+      get().setEvents({ compute: own });
+    };
+  }, [dom, get]);
 
   // Moving the locked mouse, or dragging on the canvas (touch, or a mouse not locked), turns the view.
   useEffect(() => {
