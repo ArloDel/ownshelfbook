@@ -49,13 +49,13 @@ test('mode switch and room actions sit together in one floating toolbar', () => 
 });
 
 describe('Jelajahi', () => {
-  test('exploring clears the screen and Keluar brings it back', async () => {
+  test('exploring clears the screen and Q brings it back', async () => {
     const user = userEvent.setup();
     render(<RoomPage />);
     await user.click(screen.getByRole('button', { name: 'Jelajahi' }));
     expect(screen.queryByRole('region', { name: 'Belum ditata' })).not.toBeInTheDocument();
     expect(screen.queryByRole('toolbar', { name: 'Alat ruang' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Keluar' }));
+    await user.keyboard('q');
     expect(useUiStore.getState().exploring).toBe(false);
     expect(screen.getByRole('toolbar', { name: 'Alat ruang' })).toBeInTheDocument();
   });
@@ -71,7 +71,7 @@ describe('Jelajahi', () => {
     expect(useUiStore.getState().exploring).toBe(false);
   });
 
-  test('the stool button and Space step up and down; Space in a field does not', async () => {
+  test('Space steps up and down; Space in a field does not', async () => {
     const user = userEvent.setup();
     render(
       <>
@@ -80,12 +80,10 @@ describe('Jelajahi', () => {
       </>,
     );
     await user.click(screen.getByRole('button', { name: 'Jelajahi' }));
-    await user.click(screen.getByRole('button', { name: 'Naik bangku' }));
+    await user.keyboard(' ');
     expect(useUiStore.getState().onStool).toBe(true);
-    expect(screen.getByRole('button', { name: 'Turun' })).toHaveAttribute('aria-pressed', 'true');
-    await user.click(screen.getByRole('button', { name: 'Turun' }));
+    await user.keyboard(' ');
     expect(useUiStore.getState().onStool).toBe(false);
-    screen.getByRole('button', { name: 'Naik bangku' }).blur();
     await user.keyboard(' ');
     expect(useUiStore.getState().onStool).toBe(true);
     await user.click(screen.getByLabelText('ketik'));
@@ -178,20 +176,3 @@ test('the spotlight button turns shelf spotlights on and off', async () => {
   expect(useUiStore.getState().spot).toBe(false);
 });
 
-test('the night light can be switched while exploring', async () => {
-  useUiStore.setState({ exploring: true, night: false });
-  const user = userEvent.setup();
-  render(<RoomPage />);
-  await user.click(screen.getByRole('button', { name: 'Lampu malam' }));
-  expect(useUiStore.getState()).toMatchObject({ night: true, exploring: true });
-  expect(screen.getByRole('button', { name: 'Lampu malam' })).toHaveAttribute('aria-pressed', 'true');
-});
-
-test('shelf spotlights can be switched while exploring', async () => {
-  useUiStore.setState({ exploring: true, spot: false });
-  const user = userEvent.setup();
-  render(<RoomPage />);
-  await user.click(screen.getByRole('button', { name: 'Sorot rak' }));
-  expect(useUiStore.getState()).toMatchObject({ spot: true, exploring: true });
-  expect(screen.getByRole('button', { name: 'Sorot rak' })).toHaveAttribute('aria-pressed', 'true');
-});

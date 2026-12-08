@@ -1,4 +1,4 @@
-import { Footprints, Lamp, Moon, MoveUp, X } from 'lucide-react';
+import { Footprints, Lamp, Moon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -50,10 +50,9 @@ export function RoomPage() {
   const [listOpen, setListOpen] = useState(true);
   const exploring = useUiStore((s) => s.exploring);
   const locked = usePointerLocked();
-  const onStool = useUiStore((s) => s.onStool);
   const night = useUiStore((s) => s.night);
   const spot = useUiStore((s) => s.spot);
-  const { startExplore, stopExplore, setOnStool } = useUiStore.getState();
+  const { startExplore } = useUiStore.getState();
 
   // Esc while exploring: first let go of a pinned book card, then leave. Space steps on or off the stool.
   useEffect(() => {
@@ -92,26 +91,11 @@ export function RoomPage() {
         <div className="canvas-wrap">
           <Scene />
         </div>
-        <Button variant="outline" className="explore-exit" onClick={stopExplore}>
-          <X data-icon="inline-start" aria-hidden />
-          Keluar
-        </Button>
-        <div className="explore-tools">
-          <Button variant="outline" aria-pressed={onStool} onClick={() => setOnStool(!onStool)}>
-            <MoveUp data-icon="inline-start" aria-hidden />
-            {onStool ? 'Turun' : 'Naik bangku'}
-          </Button>
-          <Button variant="outline" className="aria-pressed:bg-muted" aria-pressed={night} onClick={() => useUiStore.getState().setNight(!night)}>
-            <Moon data-icon="inline-start" aria-hidden />
-            Lampu malam
-          </Button>
-          <Button variant="outline" className="aria-pressed:bg-muted" aria-pressed={spot} onClick={() => useUiStore.getState().setSpot(!spot)}>
-            <Lamp data-icon="inline-start" aria-hidden />
-            Sorot rak
-          </Button>
-        </div>
-        <p className="explore-hint">
-          WASD/panah untuk berjalan · Shift lari · seret untuk menoleh · klik lantai untuk berjalan ke sana · Space naik bangku · Esc keluar
+        {/* No buttons: the keys do it all, so nothing covers the room. Not locked yet, the hint stays. */}
+        <p key={String(locked)} className={locked ? 'explore-hint' : 'explore-hint waiting'}>
+          {locked
+            ? 'Gerak mouse untuk menoleh · klik lantai untuk berjalan ke sana · WASD jalan · Shift lari · Space bangku · N malam · L sorot · Q keluar · Esc lepas mouse'
+            : 'Klik untuk menoleh dengan mouse · WASD jalan · Shift lari · Space bangku · N malam · L sorot · Q keluar'}
         </p>
         {locked && <div className="explore-aim" aria-hidden />}
         <ExploreCard />
