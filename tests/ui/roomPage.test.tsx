@@ -121,6 +121,20 @@ describe('Jelajahi', () => {
     expect(useUiStore.getState().spot).toBe(false);
   });
 
+  test('an aiming mark sits in the middle only while the mouse is locked', () => {
+    useUiStore.setState({ exploring: true });
+    const { container } = render(<RoomPage />);
+    expect(container.querySelector('.explore-aim')).toBeNull();
+    const lockTo = (el: Element | null) => {
+      Object.defineProperty(document, 'pointerLockElement', { configurable: true, value: el });
+      act(() => void document.dispatchEvent(new Event('pointerlockchange')));
+    };
+    lockTo(document.body);
+    expect(container.querySelector('.explore-aim')).not.toBeNull();
+    lockTo(null);
+    expect(container.querySelector('.explore-aim')).toBeNull();
+  });
+
   test('Q leaves', async () => {
     useUiStore.setState({ exploring: true });
     const user = userEvent.setup();
