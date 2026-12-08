@@ -56,6 +56,7 @@ export function RoomPage() {
       // Letter shortcuts: not while typing, not held down, not with a modifier (Ctrl+N is the browser's).
       const shortcut = !e.repeat && !isTypingTarget(e.target) && !e.ctrlKey && !e.altKey && !e.metaKey;
       if (shortcut && e.code === 'KeyN') ui.setNight(!ui.night);
+      if (shortcut && e.code === 'KeyL') ui.setSpot(!ui.spot);
       if (e.key !== 'Escape') return;
       if (ui.exploreCard?.pinned) ui.setExploreCard(null);
       else ui.stopExplore();
