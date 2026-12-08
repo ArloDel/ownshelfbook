@@ -28,7 +28,7 @@ interface Orbit {
 }
 
 /**
- * First-person walking while exploring: keys walk, dragging looks, a clicked floor spot is walked to.
+ * First-person walking while exploring: keys walk, the locked mouse (or a drag) looks, a clicked floor spot is walked to.
  * The orbit controls stay mounted but disabled; on leaving, the orbit camera comes back as it was.
  */
 export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<Floor | null> }) {
@@ -114,13 +114,18 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
     };
   }, [dom]);
 
-  // Dragging on the canvas turns the view (mouse and touch alike).
+  // Moving the locked mouse, or dragging on the canvas (touch, or a mouse not locked), turns the view.
   useEffect(() => {
     let last: { x: number; y: number } | null = null;
     const downP = (e: PointerEvent) => {
       last = { x: e.clientX, y: e.clientY };
     };
     const moveP = (e: PointerEvent) => {
+      // Locked: the mouse turns the view by how far it moves, no button needed.
+      if (document.pointerLockElement === dom) {
+        view.current = look(view.current.yaw, view.current.pitch, e.movementX, e.movementY);
+        return;
+      }
       if (!last) return;
       view.current = look(view.current.yaw, view.current.pitch, e.clientX - last.x, e.clientY - last.y);
       last = { x: e.clientX, y: e.clientY };
