@@ -135,6 +135,16 @@ describe('Jelajahi', () => {
     expect(container.querySelector('.explore-aim')).toBeNull();
   });
 
+  test('no buttons while exploring: the hint names the keys instead', () => {
+    useUiStore.setState({ exploring: true });
+    render(<RoomPage />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    const hint = screen.getByText(/Space bangku/);
+    expect(hint).toHaveTextContent('N malam');
+    expect(hint).toHaveTextContent('L sorot');
+    expect(hint).toHaveTextContent('Q keluar');
+  });
+
   test('Q leaves', async () => {
     useUiStore.setState({ exploring: true });
     const user = userEvent.setup();
