@@ -57,6 +57,7 @@ export function RoomPage() {
       const shortcut = !e.repeat && !isTypingTarget(e.target) && !e.ctrlKey && !e.altKey && !e.metaKey;
       if (shortcut && e.code === 'KeyN') ui.setNight(!ui.night);
       if (shortcut && e.code === 'KeyL') ui.setSpot(!ui.spot);
+      if (shortcut && e.code === 'KeyQ') ui.stopExplore();
       if (e.key !== 'Escape') return;
       if (ui.exploreCard?.pinned) ui.setExploreCard(null);
       else ui.stopExplore();
