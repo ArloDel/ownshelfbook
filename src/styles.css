@@ -693,6 +693,10 @@
     pointer-events: none;
     animation: explore-hint-fade 0.6s ease-out 4s forwards;
   }
+  /* Before the mouse is locked the hint is the only way to learn the keys: it stays. */
+  .explore-hint.waiting {
+    animation: none;
+  }
   @keyframes explore-hint-fade {
     to {
       opacity: 0;
