@@ -34,7 +34,7 @@ beforeEach(() => {
 test('signed out: send a sign-in link to an email', async () => {
   const user = userEvent.setup();
   render(<AccountMenu />);
-  await user.click(screen.getByRole('button', { name: 'Masuk' }));
+  await user.click(await screen.findByRole('button', { name: 'Masuk' }));
   await user.type(screen.getByLabelText('Email'), 'saya@contoh.id');
   await user.click(screen.getByRole('button', { name: 'Kirim link masuk' }));
   expect(auth.signInWithOtp).toHaveBeenCalledWith(expect.objectContaining({ email: 'saya@contoh.id' }));
