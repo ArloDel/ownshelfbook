@@ -1,9 +1,9 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { supabase, supabaseCloud } from '../persistence/cloud';
 import { forgetSync, startSync, useSyncStatus, type SyncStatus } from '../persistence/sync';
 import { useDataStore } from '../store/dataStore';
 
@@ -19,29 +19,45 @@ interface User {
   email?: string;
 }
 
-/** Sign in with an email link to keep the library in the cloud. Hidden when Supabase is not set up. */
+type CloudModule = typeof import('../persistence/cloud');
+
+/**
+ * Sign in with an email link to keep the library in the cloud. Hidden when Supabase is not set up.
+ * Supabase is a large part of the app's code, so it loads after the page shows.
+ */
 export function AccountMenu() {
+  const [cloud, setCloud] = useState<CloudModule | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const status = useSyncStatus((s) => s.status);
 
   useEffect(() => {
-    if (!supabase) return;
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') forgetSync();
-      setUser(session ? { id: session.user.id, email: session.user.email } : null);
+    let off = () => {};
+    let gone = false;
+    void import('../persistence/cloud').then((mod) => {
+      if (gone || !mod.supabase) return;
+      setCloud(mod);
+      const { data } = mod.supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_OUT') forgetSync();
+        setUser(session ? { id: session.user.id, email: session.user.email } : null);
+      });
+      off = () => data.subscription.unsubscribe();
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      gone = true;
+      off();
+    };
   }, []);
 
   const userId = user?.id;
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || !cloud) return;
     // Not inside onAuthStateChange: a Supabase call awaited there can hang the client.
-    const stop = startSync(useDataStore, supabaseCloud(userId));
+    const stop = startSync(useDataStore, cloud.supabaseCloud(userId));
     return () => void stop.then((s) => s());
-  }, [userId]);
+  }, [userId, cloud]);
 
-  if (!supabase) return null;
+  const client = cloud?.supabase;
+  if (!client) return null;
   return (
     <div className="row account">
       {user && status !== 'off' && (
@@ -56,25 +72,25 @@ export function AccountMenu() {
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-72">
-          {user ? <SignedIn email={user.email} /> : <SignInForm />}
+          {user ? <SignedIn client={client} email={user.email} /> : <SignInForm client={client} />}
         </PopoverContent>
       </Popover>
     </div>
   );
 }
 
-function SignedIn({ email }: { email?: string }) {
+function SignedIn({ client, email }: { client: SupabaseClient; email?: string }) {
   return (
     <div className="grid gap-3">
       <p className="text-sm">Masuk sebagai {email}. Data di perangkat ini tetap ada setelah keluar.</p>
-      <Button variant="outline" onClick={() => void supabase!.auth.signOut()}>
+      <Button variant="outline" onClick={() => void client.auth.signOut()}>
         Keluar
       </Button>
     </div>
   );
 }
 
-function SignInForm() {
+function SignInForm({ client }: { client: SupabaseClient }) {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +99,7 @@ function SignInForm() {
     e.preventDefault();
     setState('sending');
     setError(null);
-    const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } });
+    const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } });
     if (error) {
       setError(error.message);
       setState('idle');
