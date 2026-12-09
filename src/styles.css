@@ -943,6 +943,14 @@
   .backup {
     position: relative;
   }
+  .sync-status {
+    font-size: var(--text-sm);
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+  .sync-status.offline {
+    color: var(--danger);
+  }
   .visually-hidden {
     position: absolute;
     width: 1px;
