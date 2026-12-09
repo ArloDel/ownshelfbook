@@ -3,6 +3,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { requestPersistentStorage } from '../persistence/repo';
 import { useDataStore } from '../store/dataStore';
 import { useUiStore, type Page } from '../store/uiStore';
+import { AccountMenu } from './AccountMenu';
 import { BackupButtons } from './BackupButtons';
 import { CollectionPage } from './collection/CollectionPage';
 import { RoomPage } from './room/RoomPage';
@@ -55,6 +56,7 @@ export function App() {
             <SearchBox />
           </div>
           <BackupButtons />
+          <AccountMenu />
         </header>
       )}
       <main className={`page page-${page}`}>{page === 'room' ? <RoomPage /> : <CollectionPage />}</main>
