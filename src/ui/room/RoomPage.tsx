@@ -1,11 +1,10 @@
 import { Footprints, Lamp, Moon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore, type Mode } from '../../store/uiStore';
-import { Scene } from '../scene/Scene';
 import { isTypingTarget } from '../scene/walk';
 import { AddShelfMenu } from './AddShelfMenu';
 import { ExploreCard } from './ExploreCard';
@@ -24,6 +23,14 @@ const HINTS: Record<Mode, string> = {
   tata: 'Klik rak untuk memilih, seret untuk menggeser. Seret area kosong untuk memutar kamera.',
   isi: 'Centang buku di Belum ditata, lalu taruh di slot ini.',
 };
+// three.js is most of the app's code: the panels show first, the 3D room follows when it has loaded.
+const LazyScene = lazy(() => import('../scene/Scene').then((m) => ({ default: m.Scene })));
+const Scene = () => (
+  <Suspense fallback={null}>
+    <LazyScene />
+  </Suspense>
+);
+
 const PICK_SLOT = 'Klik salah satu slot rak di ruang 3D untuk mengisinya.';
 
 /** The 3D room fills the page; lists and editors float over it and appear only when needed. */
