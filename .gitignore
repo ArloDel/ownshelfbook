@@ -7,3 +7,4 @@ dist
 .superdesign/*
 !.superdesign/design-system.md
 .claude/skills/
+*.local
