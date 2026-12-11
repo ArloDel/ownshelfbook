@@ -10,10 +10,8 @@ type Placed = { placement: { shelfId: string; row: number; col: number } | null 
 /** How far under the slot's top board the lamp hangs, and how far back from the shelf front. Cm. */
 const LAMP_DROP_CM = 1;
 const LAMP_INSET_CM = 3;
-/** Share of the slot's half-width the beam spreads to on the floor: a little short of the sides. */
-const BEAM_FILL = 0.85;
 /**
- * Reach as a multiple of the drop to the floor. three.js fades a light to nothing at its reach, so the floor
+ * Reach as a multiple of the lamp's distance to the floor. three.js fades a light to nothing at its reach, so the floor
  * keeps about half the light and the books of the slot below, behind a board that casts no shadow, almost none.
  */
 const REACH = 1.35;
@@ -38,16 +36,18 @@ export function slotLamps(shelf: Shelf, books: Placed[]): SlotLamp[] {
       if (!filled.has(key)) continue;
       const rect = slotRect(shelf, r, c);
       const x = rect.x + rect.width / 2;
-      // Boards cast no shadow, so the beam itself must end at the slot's sides and floor.
+      // Boards cast no shadow, so the beam itself is sized to the slot: as wide as it on its floor, ending there.
       const drop = rect.height - LAMP_DROP_CM;
-      const half = Math.min(rect.width, shelf.depthCm) / 2;
+      const front = shelf.depthCm / 2 - LAMP_INSET_CM;
+      // The lamp hangs at the front and aims at the middle of the floor: the beam's axis runs on a slant.
+      const axis = Math.hypot(drop, front);
       // bookView turns a shelf-local cm point into world metres.
       lamps.push({
         key,
-        position: bookView(shelf, [x, rect.y + drop, shelf.depthCm / 2 - LAMP_INSET_CM]).target,
+        position: bookView(shelf, [x, rect.y + drop, front]).target,
         target: bookView(shelf, [x, rect.y, 0]).target,
-        angle: Math.atan((half * BEAM_FILL) / drop),
-        distance: (drop * REACH) / 100,
+        angle: Math.atan(rect.width / 2 / axis),
+        distance: (axis * REACH) / 100,
       });
     }
   }
@@ -66,7 +66,7 @@ export function ShelfSpots({ shelves, books }: { shelves: Shelf[]; books: Book[]
 }
 
 function Lamp({ lamp }: { lamp: SlotLamp }) {
-  const light = useMemo(() => new SpotLight('#ffd6a0', 1.2, lamp.distance, lamp.angle, 0.5, 2), [lamp.distance, lamp.angle]);
+  const light = useMemo(() => new SpotLight('#ffd6a0', 1.2, lamp.distance, lamp.angle, 0.25, 2), [lamp.distance, lamp.angle]);
   return (
     <>
       <primitive object={light} position={lamp.position} />
