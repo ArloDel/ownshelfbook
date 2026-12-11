@@ -1,4 +1,4 @@
-import { spotFor } from '../../src/ui/scene/ShelfSpots';
+import { litShelves, spotFor } from '../../src/ui/scene/ShelfSpots';
 
 test('a spotlight hangs above and in front of its shelf and points at it', () => {
   // 100 cm tall, 30 cm deep, turned a quarter: its front faces +x.
@@ -9,4 +9,15 @@ test('a spotlight hangs above and in front of its shelf and points at it', () =>
   expect(position.y).toBeGreaterThan(1);
   expect(position.x).toBeGreaterThan(target.x);
   expect(position.z).toBeCloseTo(0);
+});
+
+test('only shelves holding at least one book get a spotlight', () => {
+  const shelves = [{ id: 'isi' }, { id: 'kosong' }, { id: 'juga-isi' }];
+  const books = [
+    { placement: { shelfId: 'isi' } },
+    { placement: null },
+    { placement: { shelfId: 'juga-isi' } },
+    { placement: { shelfId: 'isi' } },
+  ];
+  expect(litShelves(shelves, books).map((s) => s.id)).toEqual(['isi', 'juga-isi']);
 });
