@@ -21,15 +21,15 @@ test('a lamp sits just under the top of its slot, at the front, and shines down 
   expect(lamp.target.x).toBeCloseTo(lamp.position.x);
 });
 
-test('the beam stays inside its own slot: no wider than the slot, no deeper than its floor', () => {
-  // Boards cast no shadow here, so the cone itself has to stop at the slot's sides and floor.
-  const shelf = { ...createShelf('kubus', 'K'), id: 'k' };
-  const [lamp] = slotLamps(shelf, [placed('k', 1, 1)]);
-  const dropCm = lamp.position.y * 100 - (2 + 33 + 2); // down to the floor of row 1
-  expect(Math.tan(lamp.angle) * dropCm).toBeLessThanOrEqual(33 / 2);
+test('the beam fills its slot: as wide as the slot on its floor, reaching down its whole height', () => {
+  // A wide slot (60 cm) and a short one (25 cm), so width and height both count.
+  const shelf = { ...createShelf('kubus', 'K'), id: 'k', rowHeightsCm: [25, 33, 33, 33], colWidthsCm: [[60, 33, 33], [33, 33, 33, 33], [33, 33, 33, 33], [33, 33, 33, 33]] };
+  const [lamp] = slotLamps(shelf, [placed('k', 0, 0)]);
+  const axisCm = lamp.position.distanceTo(lamp.target) * 100;
+  expect(Math.tan(lamp.angle) * axisCm).toBeCloseTo(60 / 2, 0);
   // three.js fades a light with distance d by (1 - (d / distance)^4)^2: bright on its own floor,
-  // nearly gone at the tops of 24 cm books in the slot below (2 cm board + 9 cm gap further down).
+  // nearly gone 11 cm further down (the board under it and the top of the slot below).
   const fade = (dCm: number) => Math.max(0, 1 - (dCm / (lamp.distance * 100)) ** 4) ** 2;
-  expect(fade(dropCm)).toBeGreaterThan(0.4);
-  expect(fade(dropCm + 2 + 9)).toBeLessThan(0.1);
+  expect(fade(axisCm)).toBeGreaterThan(0.4);
+  expect(fade(axisCm + 11)).toBeLessThan(0.15);
 });
