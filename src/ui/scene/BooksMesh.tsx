@@ -26,7 +26,7 @@ export interface PlacedBook {
   /** Lean around the shelf's z axis (radians, counter-clockwise seen from the front). */
   tilt: number;
   layer: Layer;
-  /** The right-hand side (the cover) is in view: last book of a layer with room beside it. */
+  /** The right-hand side (the cover) is in view: last book of a layer with room beside it, or the one it leans away from. */
   sideOpen: boolean;
 }
 
@@ -65,6 +65,8 @@ function placeLayer(
       ? leanBook(upright, rect.x + rect.width, rect.y + rect.height)
       : { cx: box.x, cy: box.y + height / 2, tilt: 0 };
     const sideOpen = last && (pose.tilt > 0 || rect.x + rect.width - (upright.left + width) >= SIDE_OPEN_GAP);
+    // Leaning away, the last book leaves the side of the one before it in view.
+    if (last && pose.tilt > 0 && i > 0) out[out.length - 1].sideOpen = true;
     out.push({ book, shelf, local: [pose.cx, pose.cy, z], size: [width, height, depth], tilt: pose.tilt, layer, sideOpen });
   });
 }
@@ -162,7 +164,7 @@ export function BooksMesh({
   const onBack = useCallback((id: string) => setAway((a) => new Set([...a].filter((x) => x !== id))), []);
   const { placed, risers } = useMemo(() => placedLayout(books, shelves), [books, shelves]);
   const { plain, covered } = useMemo(() => splitByCover(placed, covers, highlightId), [placed, covers, highlightId]);
-  const sides = useMemo(() => splitSides(placed, fronts, highlightId), [placed, fronts, highlightId]);
+  const sides = useMemo(() => splitSides(placed, fronts, highlightId, away), [placed, fronts, highlightId, away]);
   const ref = useRef<InstancedMesh>(null);
   const bandsRef = useRef<InstancedMesh>(null);
   const capacity = Math.max(1, placed.length);

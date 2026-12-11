@@ -161,21 +161,29 @@ describe('book sides in view', () => {
     return { placed: placedBookBoxes(books, [shelf]), naruto, bleach };
   };
 
-  test('only open sides are drawn; a book with its own front cover shows it, others a plain cover', () => {
+  test('open sides: the last book and the one it leans away from; a book with its own front cover shows it, others a plain cover', () => {
     const { placed, naruto, bleach } = twoSlots();
     const fronts = { [naruto[2].id]: 'data:image/webp;base64,N3', [bleach[0].id]: 'data:image/webp;base64,B1' };
     const { plain, covered } = splitSides(placed, fronts);
-    // Bleach 1 has a cover but stands inside the row: its side is hidden.
-    expect([...covered.keys()]).toEqual([naruto[2].id]);
+    // Bleach 2 leans, so the side of Bleach 1 beside it is in view, with its cover. Naruto 1 stands inside the row.
+    expect([...covered.keys()]).toEqual([naruto[2].id, bleach[0].id]);
     expect(covered.get(naruto[2].id)!.book.volume).toBe(3);
-    expect(plain.map((p) => `${p.book.series} ${p.book.volume}`)).toEqual(['Bleach 2']);
+    expect(plain.map((p) => `${p.book.series} ${p.book.volume}`)).toEqual(['Naruto 2', 'Bleach 2']);
+  });
+
+  test('a book pulled out of the shelf leaves the cover of the book before it in view', () => {
+    const { placed, naruto } = twoSlots();
+    const fronts = { [naruto[0].id]: 'data:image/webp;base64,N1' };
+    expect(splitSides(placed, fronts).covered.size).toBe(0);
+    const { covered } = splitSides(placed, fronts, null, new Set([naruto[1].id]));
+    expect([...covered.keys()]).toEqual([naruto[0].id]);
   });
 
   test('a volume without its own front cover is plain, even when another volume of the series has one', () => {
     const { placed, naruto } = twoSlots();
     const { plain, covered } = splitSides(placed, { [naruto[0].id]: 'data:image/webp;base64,N1' });
     expect(covered.size).toBe(0);
-    expect(plain.map((p) => `${p.book.series} ${p.book.volume}`)).toEqual(['Naruto 3', 'Bleach 2']);
+    expect(plain.map((p) => `${p.book.series} ${p.book.volume}`)).toEqual(['Naruto 2', 'Naruto 3', 'Bleach 1', 'Bleach 2']);
   });
 
   test('a highlighted book shows a plain cover so its highlight stays visible', () => {
