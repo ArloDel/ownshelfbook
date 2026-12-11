@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { SpotLight } from 'three';
 import { shelfSize } from '../../domain/shelves';
-import type { Shelf } from '../../domain/types';
+import type { Book, Shelf } from '../../domain/types';
 import { useUiStore } from '../../store/uiStore';
 import { bookView } from './CameraFocus';
 
@@ -16,10 +16,16 @@ export function spotFor(shelf: Place, { height, depth }: { height: number; depth
   };
 }
 
-/** Sorot rak: a warm spotlight over every shelf. ponytail: one light per shelf, fine for a room's worth; pool them if rooms get crowded. */
-export function ShelfSpots({ shelves }: { shelves: Shelf[] }) {
+/** Shelves holding at least one book: an empty shelf has nothing to light. */
+export function litShelves<S extends Pick<Shelf, 'id'>>(shelves: S[], books: { placement: { shelfId: string } | null }[]): S[] {
+  const filled = new Set(books.map((b) => b.placement?.shelfId));
+  return shelves.filter((s) => filled.has(s.id));
+}
+
+/** Sorot rak: a warm spotlight over every shelf with books. ponytail: one light per shelf, fine for a room's worth; pool them if rooms get crowded. */
+export function ShelfSpots({ shelves, books }: { shelves: Shelf[]; books: Book[] }) {
   const spot = useUiStore((s) => s.spot);
-  return spot ? shelves.map((s) => <Spot key={s.id} shelf={s} />) : null;
+  return spot ? litShelves(shelves, books).map((s) => <Spot key={s.id} shelf={s} />) : null;
 }
 
 function Spot({ shelf }: { shelf: Shelf }) {
