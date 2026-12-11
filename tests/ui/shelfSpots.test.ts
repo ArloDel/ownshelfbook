@@ -27,7 +27,9 @@ test('the beam stays inside its own slot: no wider than the slot, no deeper than
   const [lamp] = slotLamps(shelf, [placed('k', 1, 1)]);
   const dropCm = lamp.position.y * 100 - (2 + 33 + 2); // down to the floor of row 1
   expect(Math.tan(lamp.angle) * dropCm).toBeLessThanOrEqual(33 / 2);
-  // The light fades out by the far edge of the floor, before the books of the slot below.
-  expect(lamp.distance * 100).toBeLessThanOrEqual(Math.hypot(dropCm, 33 / 2) + 0.5);
-  expect(lamp.distance * 100).toBeGreaterThanOrEqual(dropCm);
+  // three.js fades a light with distance d by (1 - (d / distance)^4)^2: bright on its own floor,
+  // nearly gone at the tops of 24 cm books in the slot below (2 cm board + 9 cm gap further down).
+  const fade = (dCm: number) => Math.max(0, 1 - (dCm / (lamp.distance * 100)) ** 4) ** 2;
+  expect(fade(dropCm)).toBeGreaterThan(0.4);
+  expect(fade(dropCm + 2 + 9)).toBeLessThan(0.1);
 });
