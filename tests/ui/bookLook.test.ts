@@ -93,5 +93,7 @@ test('a last book with only a little room beside it still shows its side', () =>
   const shelf = createShelf('kubus', 'K');
   const books = [createBook({ title: 'A', type: 'buku', thicknessCm: 15, heightCm: 33 }), createBook({ title: 'B', type: 'buku', thicknessCm: 15, heightCm: 33 })];
   const placed = placedBookBoxes(placeBooks(books, books.map((b) => b.id), { shelfId: shelf.id, row: 0, col: 0 }), [shelf]);
-  expect(placed.map((p) => p.sideOpen)).toEqual([false, true]);
+  expect(placed[1].sideOpen).toBe(true);
+  // A's side shows only in the gap B leaves by leaning.
+  expect(placed[0].sideOpen).toBe(placed[1].tilt > 0);
 });
