@@ -111,7 +111,7 @@ function SceneContent() {
   return (
     <>
       <Lights />
-      <ShelfSpots shelves={shown} />
+      <ShelfSpots shelves={shown} books={books} />
       <group scale={0.01}>
         <RoomMesh room={room} showGrid={mode === 'tata' && !exploring} closed={exploring} onFloorClick={(p) => (exploring ? walkTo(p) : mode === 'tata' && selectShelf(null))} />
         {shown.map((s) => (
