@@ -42,13 +42,17 @@ export function volumeFontSize(width: number, text: string): number {
 /**
  * Split the books whose side is in view: by book id the ones with their own front cover
  * (`fronts` is keyed by book id), and the rest, which get a plain cover.
+ * A book pulled out of the shelf (in `away`) leaves the side of the book before it in view.
  * A highlighted book is plain so its highlight shows.
  */
-export function splitSides(placed: PlacedBook[], fronts: Record<string, string>, highlightId?: string | null) {
+export function splitSides(placed: PlacedBook[], fronts: Record<string, string>, highlightId?: string | null, away?: ReadonlySet<string>) {
   const plain: PlacedBook[] = [];
   const covered = new Map<string, PlacedBook>();
-  for (const p of placed) {
-    if (!p.sideOpen) continue;
+  for (const [i, p] of placed.entries()) {
+    // placedLayout lists each layer left to right, so the next entry is the neighbour when it shares slot and layer.
+    const next = placed[i + 1];
+    const gapAfter = !!away?.has(next?.book.id) && sameLayer(p, next);
+    if (!p.sideOpen && !gapAfter) continue;
     if (fronts[p.book.id] && p.book.id !== highlightId) covered.set(p.book.id, p);
     else plain.push(p);
   }
@@ -77,4 +81,9 @@ export function sideFrame([w, h, d]: [number, number, number]): Band[] {
 /** Text on a plain cover: the series (or title) big, the volume under it. */
 export function sideLabel(book: Book): { title: string; volume?: string } {
   return { title: book.series ?? book.title, ...(book.volume !== undefined ? { volume: `Vol. ${book.volume}` } : {}) };
+}
+
+function sameLayer(a: PlacedBook, b: PlacedBook) {
+  const [x, y] = [a.book.placement, b.book.placement];
+  return a.layer === b.layer && !!x && !!y && x.shelfId === y.shelfId && x.row === y.row && x.col === y.col;
 }
