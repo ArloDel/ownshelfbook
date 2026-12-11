@@ -24,11 +24,14 @@ export function bookView(shelf: Pick<Shelf, 'position' | 'elevationCm' | 'rotati
   return { target, position: target.clone().addScaledVector(front, distance) };
 }
 
-/** Where the camera stands to look at one slot: in front of its middle, just far enough to see all of it. */
-export function slotView(shelf: Shelf, row: number, col: number) {
+/**
+ * Where the camera stands to look at one slot: in front of its middle, just far enough to see all of it.
+ * `aspect` is the view's width / height: a narrow view shows less across, so the camera steps back.
+ */
+export function slotView(shelf: Shelf, row: number, col: number, aspect = 1) {
   const rect = slotRect(shelf, row, col);
   // A 50° view shows about 0.93 × its distance top to bottom: 1.6 × the slot leaves a margin around it.
-  const distance = Math.max(0.4, (Math.max(rect.width, rect.height) / 100) * 1.6);
+  const distance = Math.max(0.4, (Math.max(rect.height, rect.width / aspect) / 100) * 1.6);
   return bookView(shelf, [rect.x + rect.width / 2, rect.y + rect.height / 2, 0], distance);
 }
 
@@ -45,6 +48,7 @@ export function CameraFocus() {
   const focusShelfId = useUiStore((s) => s.focusShelfId);
   const controls = useThree((s) => s.controls) as unknown as Controls | null;
   const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
   const anim = useRef<{ t: number; fromPos: Vector3; toPos: Vector3; fromTarget: Vector3; toTarget: Vector3 } | null>(null);
 
   useEffect(() => {
@@ -57,7 +61,7 @@ export function CameraFocus() {
     const slot = useUiStore.getState().selectedSlot;
     let view;
     if (book) view = bookView(shelf, book.local);
-    else if (slot?.shelfId === shelf.id && slot.col < columnCount(shelf, slot.row)) view = slotView(shelf, slot.row, slot.col);
+    else if (slot?.shelfId === shelf.id && slot.col < columnCount(shelf, slot.row)) view = slotView(shelf, slot.row, slot.col, size.width / size.height);
     else {
       const { width, height } = shelfSize(shelf);
       const target = new Vector3(shelf.position.x / 100, (shelf.elevationCm + height / 2) / 100, shelf.position.z / 100);
@@ -73,7 +77,7 @@ export function CameraFocus() {
       fromTarget: controls.target.clone(),
       toTarget: view.target,
     };
-  }, [focusShelfId, controls, camera]);
+  }, [focusShelfId, controls, camera, size]);
 
   useFrame((_, delta) => {
     const a = anim.current;
