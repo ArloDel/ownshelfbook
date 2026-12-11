@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Vector3 } from 'three';
-import { shelfSize } from '../../domain/shelves';
+import { columnCount, shelfSize, slotRect } from '../../domain/shelves';
 import type { Shelf } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
@@ -16,12 +16,20 @@ export const focusDuration = (reducedMotion: boolean) => (reducedMotion ? 0 : DU
 const BOOK_DISTANCE = 0.6;
 
 /** Where the camera stands to look at a book: in front of the shelf, close by. `local` is the book centre in shelf-local cm. */
-export function bookView(shelf: Pick<Shelf, 'position' | 'elevationCm' | 'rotationY'>, [x, y, z]: [number, number, number]) {
+export function bookView(shelf: Pick<Shelf, 'position' | 'elevationCm' | 'rotationY'>, [x, y, z]: [number, number, number], distance = BOOK_DISTANCE) {
   const rot = (shelf.rotationY * Math.PI) / 180;
   const [c, s] = [Math.cos(rot), Math.sin(rot)];
   const target = new Vector3(shelf.position.x + x * c + z * s, shelf.elevationCm + y, shelf.position.z - x * s + z * c).divideScalar(100);
   const front = new Vector3(s, 0.15, c).normalize();
-  return { target, position: target.clone().addScaledVector(front, BOOK_DISTANCE) };
+  return { target, position: target.clone().addScaledVector(front, distance) };
+}
+
+/** Where the camera stands to look at one slot: in front of its middle, just far enough to see all of it. */
+export function slotView(shelf: Shelf, row: number, col: number) {
+  const rect = slotRect(shelf, row, col);
+  // A 50° view shows about 0.93 × its distance top to bottom: 1.6 × the slot leaves a margin around it.
+  const distance = Math.max(0.4, (Math.max(rect.width, rect.height) / 100) * 1.6);
+  return bookView(shelf, [rect.x + rect.width / 2, rect.y + rect.height / 2, 0], distance);
 }
 
 interface Controls {
@@ -29,7 +37,10 @@ interface Controls {
   update(): void;
 }
 
-/** Flies the camera to the shelf named by `focusShelfId`, close to the lit book when it stands there, then clears it. */
+/**
+ * Flies the camera to the shelf named by `focusShelfId`, then clears it: close to the lit book when it stands there,
+ * else close to the selected slot when it is on that shelf, else to the whole shelf.
+ */
 export function CameraFocus() {
   const focusShelfId = useUiStore((s) => s.focusShelfId);
   const controls = useThree((s) => s.controls) as unknown as Controls | null;
@@ -43,8 +54,10 @@ export function CameraFocus() {
     const { books, shelves } = useDataStore.getState();
     const lit = useUiStore.getState().highlightBookId;
     const book = lit ? placedBookBoxes(books, shelves).find((p) => p.book.id === lit && p.shelf.id === shelf.id) : undefined;
+    const slot = useUiStore.getState().selectedSlot;
     let view;
     if (book) view = bookView(shelf, book.local);
+    else if (slot?.shelfId === shelf.id && slot.col < columnCount(shelf, slot.row)) view = slotView(shelf, slot.row, slot.col);
     else {
       const { width, height } = shelfSize(shelf);
       const target = new Vector3(shelf.position.x / 100, (shelf.elevationCm + height / 2) / 100, shelf.position.z / 100);
