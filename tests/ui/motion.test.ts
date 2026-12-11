@@ -29,3 +29,13 @@ test('focusing on a selected slot looks at its middle from close in front, with 
   expect(distance).toBeLessThan(0.7);
   expect(2 * distance * Math.tan((25 * Math.PI) / 180)).toBeGreaterThan(0.33);
 });
+
+test('on a narrow, upright screen the camera steps back so the whole slot width still fits', () => {
+  const shelf = { ...createShelf('rak-buku', 'R'), position: { x: 0, z: 0 } };
+  // rak-buku: 76 cm wide, 33 cm tall slots.
+  const wide = slotView(shelf, 0, 0, 16 / 9);
+  const narrow = slotView(shelf, 0, 0, 9 / 16);
+  const d = narrow.position.distanceTo(narrow.target);
+  expect(d).toBeGreaterThan(wide.position.distanceTo(wide.target));
+  expect(2 * d * Math.tan((25 * Math.PI) / 180) * (9 / 16)).toBeGreaterThan(0.76);
+});
