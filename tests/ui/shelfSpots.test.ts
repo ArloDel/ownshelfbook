@@ -20,3 +20,14 @@ test('a lamp sits just under the top of its slot, at the front, and shines down 
   expect(lamp.target.y).toBeLessThan(lamp.position.y);
   expect(lamp.target.x).toBeCloseTo(lamp.position.x);
 });
+
+test('the beam stays inside its own slot: no wider than the slot, no deeper than its floor', () => {
+  // Boards cast no shadow here, so the cone itself has to stop at the slot's sides and floor.
+  const shelf = { ...createShelf('kubus', 'K'), id: 'k' };
+  const [lamp] = slotLamps(shelf, [placed('k', 1, 1)]);
+  const dropCm = lamp.position.y * 100 - (2 + 33 + 2); // down to the floor of row 1
+  expect(Math.tan(lamp.angle) * dropCm).toBeLessThanOrEqual(33 / 2);
+  // The light fades out by the far edge of the floor, before the books of the slot below.
+  expect(lamp.distance * 100).toBeLessThanOrEqual(Math.hypot(dropCm, 33 / 2) + 0.5);
+  expect(lamp.distance * 100).toBeGreaterThanOrEqual(dropCm);
+});
