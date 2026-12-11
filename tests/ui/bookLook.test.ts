@@ -73,11 +73,12 @@ test('bandColor is a darker shade of the book colour', () => {
   expect(bandColor('#3a6ea5')).toBe('#244466');
 });
 
-test('only the last book of a layer with free space shows its side', () => {
+test('the last book of a layer with free space shows its side, and leaning, the side of the book before it', () => {
   const shelf = createShelf('rak-buku', 'R');
   const few = Array.from({ length: 3 }, (_, i) => createBook({ title: `V${i}`, type: 'komik' }));
   const placed = placedBookBoxes(placeBooks(few, few.map((b) => b.id), { shelfId: shelf.id, row: 1, col: 0 }), [shelf]);
-  expect(placed.map((p) => p.sideOpen)).toEqual([false, false, true]);
+  expect(placed[2].tilt).toBeGreaterThan(0);
+  expect(placed.map((p) => p.sideOpen)).toEqual([false, true, true]);
 });
 
 test('a full or overfull layer shows no side', () => {
