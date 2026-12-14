@@ -1,3 +1,4 @@
+import { createFurniture } from '../../src/domain/furniture';
 import { createShelf, shelfSize } from '../../src/domain/shelves';
 import { bobOffset, eyeHeightCm, isBlocked, look, moveWithCollision, startPoint, stepBob, stepEye, stepToward } from '../../src/ui/scene/walk';
 
@@ -171,4 +172,10 @@ describe('head bob', () => {
     expect(b.amp).toBe(0);
     expect(bobOffset(b)).toEqual({ up: 0, side: 0 });
   });
+});
+
+test('furniture blocks walking', () => {
+  expect(isBlocked({ x: 0, z: 0 }, room, [createFurniture('kasur')])).toBe(true);
+  const meja = { ...createFurniture('meja'), rotationY: 90 };
+  expect(isBlocked({ x: 0, z: 70 }, room, [meja])).toBe(true);
 });
