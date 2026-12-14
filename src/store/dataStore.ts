@@ -445,9 +445,11 @@ export const createDataStore = () =>
       async setRoom(room) {
         const r = clampRoom(room);
         const shelves = get().shelves.map((s) => clampShelfToRoom(s, r));
-        await commit({ room: r, shelves }, async () => {
+        const furniture = get().furniture.map((f) => sanitizeFurniture(f, r));
+        await commit({ room: r, shelves, furniture }, async () => {
           await repo.saveRoom(r);
           await repo.saveShelves(shelves);
+          await repo.saveFurniture(furniture);
         });
       },
 
