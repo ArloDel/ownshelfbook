@@ -6,6 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore, type Mode } from '../../store/uiStore';
 import { isTypingTarget } from '../scene/walk';
+import { AddFurnitureMenu } from './AddFurnitureMenu';
 import { AddShelfMenu } from './AddShelfMenu';
 import { ExploreCard } from './ExploreCard';
 import { PhotoButton } from './PhotoButton';
@@ -177,6 +178,7 @@ export function RoomPage() {
             Sorot rak
           </Button>
           <AddShelfMenu />
+          <AddFurnitureMenu />
           <RoomSettings />
         </div>
       </div>
