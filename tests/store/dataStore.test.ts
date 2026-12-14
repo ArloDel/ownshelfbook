@@ -403,3 +403,107 @@ describe('renaming a series', () => {
     expect((await loadAll()).covers).toEqual([{ key: 'Naruto', image: spine }]);
   });
 });
+
+describe('furniture', () => {
+  async function fresh() {
+    const s = createDataStore();
+    await s.getState().hydrate();
+    return s;
+  }
+  const reload = async () => (await fresh()).getState().furniture;
+
+  test('a new piece is saved and comes back after hydrate', async () => {
+    const s = await fresh();
+    const id = await s.getState().addFurniture('meja');
+    expect(s.getState().furniture.map((f) => f.id)).toEqual([id]);
+    const back = await reload();
+    expect(back).toHaveLength(1);
+    expect(back[0].kind).toBe('meja');
+  });
+
+  test('updateFurniture clamps size and position', async () => {
+    const s = await fresh();
+    const id = await s.getState().addFurniture('meja');
+    await s.getState().updateFurniture(id, { widthCm: 9999, position: { x: 5000, z: 0 } });
+    const f = s.getState().furniture[0];
+    expect(f.widthCm).toBe(500);
+    expect(f.position.x).toBe(0);
+    expect((await reload())[0].widthCm).toBe(500);
+  });
+
+  test('an unknown id is refused', async () => {
+    const s = await fresh();
+    await expect(s.getState().updateFurniture('nope', { widthCm: 10 })).rejects.toThrow('Furnitur tidak ditemukan');
+    await expect(s.getState().duplicateFurniture('nope')).rejects.toThrow('Furnitur tidak ditemukan');
+  });
+
+  test('duplicate makes a second piece with its own id; delete removes it', async () => {
+    const s = await fresh();
+    const id = await s.getState().addFurniture('lemari');
+    const copy = await s.getState().duplicateFurniture(id);
+    expect(copy).not.toBe(id);
+    expect(await reload()).toHaveLength(2);
+    await s.getState().deleteFurniture(id);
+    await s.getState().deleteFurniture(copy);
+    expect(s.getState().furniture).toHaveLength(0);
+    expect(await reload()).toHaveLength(0);
+  });
+
+  test('a failed save puts the furniture back', async () => {
+    const s = await fresh();
+    await s.getState().addFurniture('meja');
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await db.delete();
+    await s.getState().addFurniture('kursi');
+    spy.mockRestore();
+    expect(s.getState().furniture).toHaveLength(1);
+    expect(s.getState().error).not.toBeNull();
+  });
+
+  test('exportData carries furniture', async () => {
+    const s = await fresh();
+    const id = await s.getState().addFurniture('meja');
+    expect(JSON.parse(s.getState().exportData()).furniture.map((f: { id: string }) => f.id)).toEqual([id]);
+  });
+
+  test('importing a backup without furniture keeps the furniture', async () => {
+    const s = await fresh();
+    await s.getState().addFurniture('meja');
+    await s.getState().importData(toBackup({ room: DEFAULT_ROOM, shelves: [], books: [] }));
+    expect(s.getState().furniture).toHaveLength(1);
+    expect(await reload()).toHaveLength(1);
+  });
+
+  test('importing a backup with furniture replaces it', async () => {
+    const s = await fresh();
+    await s.getState().addFurniture('meja');
+    const other = createDataStore();
+    await db.delete();
+    await db.open();
+    await other.getState().hydrate();
+    await other.getState().addFurniture('kursi');
+    await other.getState().addFurniture('kursi');
+    const text = other.getState().exportData();
+    await s.getState().importData(text);
+    expect(s.getState().furniture).toHaveLength(2);
+    expect(await reload()).toHaveLength(2);
+  });
+
+  test('a backup with two furniture of the same id is refused', async () => {
+    const s = await fresh();
+    await s.getState().addFurniture('meja');
+    const f = s.getState().furniture[0];
+    const text = toBackup({ room: DEFAULT_ROOM, shelves: [], books: [], furniture: [f, f] });
+    await expect(s.getState().importData(text)).rejects.toThrow(/id ganda/);
+  });
+});
+
+test('shrinking the room pulls furniture back inside', async () => {
+  const s = createDataStore();
+  await s.getState().hydrate();
+  const id = await s.getState().addFurniture('meja');
+  await s.getState().updateFurniture(id, { widthCm: 100, depthCm: 100, position: { x: 200, z: 0 } });
+  await s.getState().setRoom({ ...DEFAULT_ROOM, widthCm: 200 });
+  expect(s.getState().furniture[0].position.x).toBeLessThanOrEqual(50);
+  expect((await loadAll()).furniture![0].position.x).toBeLessThanOrEqual(50);
+});

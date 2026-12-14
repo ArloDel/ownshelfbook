@@ -102,3 +102,43 @@ test('shelf spotlights are remembered for the next visit', () => {
   expect(createUiStore().getState().spot).toBe(true);
   localStorage.clear();
 });
+
+describe('one thing is selected at a time', () => {
+  test('selecting furniture clears the selected shelf and slot', () => {
+    const s = createUiStore();
+    s.getState().selectShelf('a');
+    s.getState().selectFurniture('f');
+    expect(s.getState()).toMatchObject({ selectedShelfId: null, selectedFurnitureId: 'f' });
+  });
+
+  test('selecting a shelf clears the selected furniture', () => {
+    const s = createUiStore();
+    s.getState().selectFurniture('f');
+    s.getState().selectShelf('a');
+    expect(s.getState()).toMatchObject({ selectedShelfId: 'a', selectedFurnitureId: null });
+  });
+
+  test('selecting a slot clears the selected furniture', () => {
+    const s = createUiStore();
+    s.getState().selectFurniture('f');
+    s.getState().selectSlot({ shelfId: 'a', row: 0, col: 0 });
+    expect(s.getState()).toMatchObject({ selectedFurnitureId: null, selectedShelfId: 'a' });
+  });
+
+  test('selecting furniture clears the selected slot', () => {
+    const s = createUiStore();
+    s.getState().selectSlot({ shelfId: 'a', row: 0, col: 0 });
+    s.getState().selectFurniture('f');
+    expect(s.getState().selectedSlot).toBeNull();
+  });
+
+  test('clearing the selection with null clears both', () => {
+    const s = createUiStore();
+    s.getState().selectFurniture('f');
+    s.getState().selectFurniture(null);
+    expect(s.getState().selectedFurnitureId).toBeNull();
+    s.getState().selectShelf('a');
+    s.getState().selectShelf(null);
+    expect(s.getState()).toMatchObject({ selectedShelfId: null, selectedFurnitureId: null });
+  });
+});

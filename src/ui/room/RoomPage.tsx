@@ -6,8 +6,10 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore, type Mode } from '../../store/uiStore';
 import { isTypingTarget } from '../scene/walk';
+import { AddFurnitureMenu } from './AddFurnitureMenu';
 import { AddShelfMenu } from './AddShelfMenu';
 import { ExploreCard } from './ExploreCard';
+import { FurniturePanel } from './FurniturePanel';
 import { PhotoButton } from './PhotoButton';
 import { RoomSettings } from './RoomSettings';
 import { ShelfPanel } from './ShelfPanel';
@@ -51,6 +53,8 @@ export function RoomPage() {
   const checkedCount = useUiStore((s) => s.checkedBookIds.length);
   const selectedShelfId = useUiStore((s) => s.selectedShelfId);
   const shelfSelected = useDataStore((s) => s.shelves.some((x) => x.id === selectedShelfId));
+  const selectedFurnitureId = useUiStore((s) => s.selectedFurnitureId);
+  const furnitureSelected = useDataStore((s) => s.furniture.some((x) => x.id === selectedFurnitureId));
   const slot = useUiStore((s) => s.selectedSlot);
   const slotShelf = useDataStore((s) => s.shelves.find((x) => x.id === slot?.shelfId));
   const unplacedCount = useDataStore((s) => s.books.filter((b) => b.placement === null).length);
@@ -131,6 +135,11 @@ export function RoomPage() {
           <ShelfPanel />
         </aside>
       )}
+      {mode === 'tata' && furnitureSelected && (
+        <aside className="sheet sheet-right" aria-label="Pengaturan furnitur">
+          <FurniturePanel />
+        </aside>
+      )}
       {mode === 'isi' && slotSelected && (
         <aside className="sheet sheet-right" aria-label="Panel slot">
           <SlotPanel />
@@ -177,6 +186,7 @@ export function RoomPage() {
             Sorot rak
           </Button>
           <AddShelfMenu />
+          <AddFurnitureMenu />
           <RoomSettings />
         </div>
       </div>

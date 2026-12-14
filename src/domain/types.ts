@@ -83,6 +83,21 @@ export interface LastPublished {
   volume: number;
 }
 
+export type FurnitureKind =
+  | 'meja' | 'kursi' | 'kasur' | 'lemari' | 'tv' | 'sofa' | 'karpet' | 'lampu' | 'nakas' | 'tanaman';
+
+export interface Furniture {
+  id: string;
+  kind: FurnitureKind;
+  position: { x: number; z: number };
+  rotationY: number;
+  elevationCm: number;
+  widthCm: number;
+  depthCm: number;
+  heightCm: number;
+  color: string;
+}
+
 export interface AppData {
   room: Room;
   shelves: Shelf[];
@@ -93,4 +108,6 @@ export interface AppData {
   fronts?: BookFront[];
   /** Missing when a backup carries none: the ones already saved stay. */
   lastPublished?: LastPublished[];
+  /** Missing when a backup carries none: the ones already saved stay. */
+  furniture?: Furniture[];
 }

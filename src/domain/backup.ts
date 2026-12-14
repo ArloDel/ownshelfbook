@@ -1,7 +1,8 @@
+import { FURNITURE_PRESETS } from './furniture';
 import { migrateShelfV1 } from './shelves';
-import type { AppData, Book, BookFront, Cover, LastPublished, Room, Shelf, ShelfV1 } from './types';
+import type { AppData, Book, BookFront, Cover, Furniture, LastPublished, Room, Shelf, ShelfV1 } from './types';
 
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
 /** Longest image (characters of its data URL) a backup may carry, ~220 KB: stops large photos coming in. */
 export const MAX_COVER_CHARS = 300_000;
 /** Highest volume a series can be marked as published up to, and the highest a new or edited book can have. */
@@ -19,6 +20,7 @@ export function toBackup(d: AppData): string {
     ...(d.covers ? { covers: d.covers } : {}),
     ...(d.fronts ? { fronts: d.fronts } : {}),
     ...(d.lastPublished ? { lastPublished: d.lastPublished } : {}),
+    ...(d.furniture ? { furniture: d.furniture } : {}),
   };
   return JSON.stringify(body, null, 2);
 }
@@ -121,6 +123,26 @@ function checkLastPublished(l: unknown, i: number): LastPublished {
   return { key: l.key as string, volume: l.volume as number };
 }
 
+function checkFurniture(f: unknown, i: number): Furniture {
+  const ok =
+    isObj(f) &&
+    isStr(f.id) &&
+    isStr(f.kind) &&
+    Object.hasOwn(FURNITURE_PRESETS, f.kind) &&
+    isObj(f.position) &&
+    isNum(f.position.x) &&
+    isNum(f.position.z) &&
+    isNum(f.rotationY) &&
+    isNum(f.elevationCm) &&
+    isNum(f.widthCm) &&
+    isNum(f.depthCm) &&
+    isNum(f.heightCm) &&
+    isStr(f.color) &&
+    /^#[0-9a-f]{6}$/i.test(f.color);
+  if (!ok) fail(`furnitur ke-${i + 1}`);
+  return f as unknown as Furniture;
+}
+
 export function parseBackup(text: string): AppData {
   let raw: unknown;
   try {
@@ -130,10 +152,11 @@ export function parseBackup(text: string): AppData {
   }
   if (!isObj(raw)) fail('format tidak dikenal');
   const version = raw.version;
-  if (version !== 1 && version !== 2 && version !== BACKUP_VERSION) fail(`versi ${String(version)} tidak didukung`);
+  if (version !== 1 && version !== 2 && version !== 3 && version !== BACKUP_VERSION) fail(`versi ${String(version)} tidak didukung`);
   if (raw.covers !== undefined && !Array.isArray(raw.covers)) fail('daftar gambar');
   if (raw.lastPublished !== undefined && !Array.isArray(raw.lastPublished)) fail('daftar volume terbit');
   if (raw.fronts !== undefined && !Array.isArray(raw.fronts)) fail('daftar sampul');
+  if (raw.furniture !== undefined && !Array.isArray(raw.furniture)) fail('daftar furnitur');
   if (!Array.isArray(raw.shelves) || !Array.isArray(raw.books)) fail('daftar rak/buku tidak ada');
   return {
     room: checkRoom(raw.room),
@@ -142,6 +165,7 @@ export function parseBackup(text: string): AppData {
     ...(Array.isArray(raw.covers) ? { covers: raw.covers.map(checkCover).filter((c): c is Cover => c !== null) } : {}),
     ...(Array.isArray(raw.fronts) ? { fronts: raw.fronts.map(checkFront) } : {}),
     ...(Array.isArray(raw.lastPublished) ? { lastPublished: raw.lastPublished.map(checkLastPublished) } : {}),
+    ...(Array.isArray(raw.furniture) ? { furniture: raw.furniture.map(checkFurniture) } : {}),
   };
 }
 

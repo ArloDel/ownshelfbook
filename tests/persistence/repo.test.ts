@@ -1,7 +1,8 @@
 import { createBook } from '../../src/domain/books';
+import { createFurniture } from '../../src/domain/furniture';
 import { createShelf } from '../../src/domain/shelves';
 import { db, DEFAULT_ROOM } from '../../src/persistence/db';
-import { deleteBooks, loadAll, replaceAll, saveBooks, saveRoom, saveShelves } from '../../src/persistence/repo';
+import { deleteBooks, loadAll, replaceAll, saveBooks, saveFurniture, saveRoom, saveShelves } from '../../src/persistence/repo';
 
 beforeEach(async () => {
   await db.delete();
@@ -9,7 +10,7 @@ beforeEach(async () => {
 });
 
 test('fresh db loads defaults', async () => {
-  expect(await loadAll()).toEqual({ room: DEFAULT_ROOM, shelves: [], books: [], covers: [], fronts: [], lastPublished: [] });
+  expect(await loadAll()).toEqual({ room: DEFAULT_ROOM, shelves: [], books: [], covers: [], fronts: [], lastPublished: [], furniture: [] });
 });
 
 test('saves and loads books, shelves and room', async () => {
@@ -37,5 +38,24 @@ test('replaceAll replaces everything', async () => {
   await saveShelves([createShelf('kubus', 'Old')]);
   const fresh = { room: DEFAULT_ROOM, shelves: [createShelf('rendah', 'New')], books: [createBook({ title: 'New', type: 'buku' })] };
   await replaceAll(fresh);
-  expect(await loadAll()).toEqual({ ...fresh, covers: [], fronts: [], lastPublished: [] });
+  expect(await loadAll()).toEqual({ ...fresh, covers: [], fronts: [], lastPublished: [], furniture: [] });
+});
+
+test('saves and loads furniture', async () => {
+  const meja = createFurniture('meja');
+  await saveFurniture([meja]);
+  expect((await loadAll()).furniture).toEqual([meja]);
+});
+
+test('replaceAll without furniture keeps the old list', async () => {
+  const meja = createFurniture('meja');
+  await saveFurniture([meja]);
+  await replaceAll({ room: DEFAULT_ROOM, shelves: [], books: [] });
+  expect((await loadAll()).furniture).toEqual([meja]);
+});
+
+test('replaceAll with furniture [] clears the list', async () => {
+  await saveFurniture([createFurniture('meja')]);
+  await replaceAll({ room: DEFAULT_ROOM, shelves: [], books: [], furniture: [] });
+  expect((await loadAll()).furniture).toEqual([]);
 });
