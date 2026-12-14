@@ -206,7 +206,7 @@ describe('furniture in backups', () => {
   });
 
   test('an unknown kind or a non-number size is rejected', () => {
-    for (const bad of [{ ...sofa, kind: 'kulkas' }, { ...sofa, widthCm: 'x' }]) {
+    for (const bad of [{ ...sofa, kind: 'kulkas' }, { ...sofa, widthCm: 'x' }, { ...sofa, color: 'red' }]) {
       const obj = JSON.parse(toBackup(withFurniture));
       obj.furniture = [bad];
       expect(() => parseBackup(JSON.stringify(obj))).toThrow(/furnitur ke-1/);
