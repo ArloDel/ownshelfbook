@@ -125,7 +125,12 @@ function SceneContent() {
 
   const onFurnitureDown = (item: Furniture) => (e: ThreeEvent<PointerEvent>) => {
     // Outside Tata nothing happens and the event is not stopped, so slot clicks still reach SlotHits.
-    if (exploring || mode !== 'tata' || e.button !== 0) return;
+    if (exploring) {
+      // Like a shelf body, it lets go of a pinned book card; the event is not stopped.
+      if (useUiStore.getState().exploreCard?.pinned) useUiStore.getState().setExploreCard(null);
+      return;
+    }
+    if (mode !== 'tata' || e.button !== 0) return;
     e.stopPropagation();
     selectFurniture(item.id);
     const p = floorPointCm();
