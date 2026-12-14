@@ -7,15 +7,17 @@ interface Props {
   item: Furniture;
   tint?: string | null;
   onPointerDown?(e: ThreeEvent<PointerEvent>): void;
+  onClick?(e: ThreeEvent<MouseEvent>): void;
 }
 
-export function FurnitureMesh({ item, tint, onPointerDown }: Props) {
+export function FurnitureMesh({ item, tint, onPointerDown, onClick }: Props) {
   const parts = useMemo(() => furnitureParts(item), [item]);
   return (
     <group
       position={[item.position.x, item.elevationCm, item.position.z]}
       rotation-y={(item.rotationY * Math.PI) / 180}
       onPointerDown={onPointerDown}
+      onClick={onClick}
     >
       {parts.map((p) => (
         <mesh key={p.key} position={p.position} castShadow receiveShadow>

@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plane, Vector3 } from 'three';
 import { clampShelfToRoom, overlappingIds, snapPosition } from '../../domain/shelves';
-import { sanitizeFurniture } from '../../domain/furniture';
+import { blocksWalk, sanitizeFurniture } from '../../domain/furniture';
 import type { Furniture, Shelf } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
@@ -17,6 +17,7 @@ import { RoomMesh } from './RoomMesh';
 import { ShelfMesh } from './ShelfMesh';
 import { setPhotoTaker } from './photo';
 import { SlotHits } from './SlotHits';
+import { hitFirst, isClick } from './clicks';
 
 const FLOOR = new Plane(new Vector3(0, 1, 0), 0);
 const TINT_SELECTED = '#2f8a6d';
@@ -140,6 +141,13 @@ function SceneContent() {
     document.body.style.cursor = 'grabbing';
   };
 
+  // A rug (or other thing you can walk over) must not swallow a click-to-walk on the floor under it.
+  const onFurnitureClick = (item: Furniture) => (e: ThreeEvent<MouseEvent>) => {
+    if (!exploring || blocksWalk(item) || !hitFirst(e) || !isClick(e)) return;
+    e.stopPropagation();
+    walkTo({ x: e.point.x * 100, z: e.point.z * 100 });
+  };
+
   return (
     <>
       <Lights />
@@ -162,6 +170,7 @@ function SceneContent() {
             item={f}
             tint={mode === 'tata' && !exploring && f.id === selectedFurnitureId ? TINT_SELECTED : null}
             onPointerDown={onFurnitureDown(f)}
+            onClick={onFurnitureClick(f)}
           />
         ))}
         <BooksMesh books={books} shelves={shown} highlightId={highlightId} covers={covers} fronts={fronts} pickable={exploring} />
