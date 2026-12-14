@@ -97,3 +97,17 @@ test('stopping drops a pending push', async () => {
   await vi.advanceTimersByTimeAsync(3000);
   expect(pushed).toHaveLength(1);
 });
+
+test('a furniture change is pushed 2 seconds later, once', async () => {
+  const s = await loadedStore();
+  const { cloud, pushed } = fakeCloud();
+  const stop = await startSync(s, cloud);
+  await s.getState().addFurniture('meja');
+  expect(useSyncStatus.getState().status).toBe('saving');
+  await vi.advanceTimersByTimeAsync(1900);
+  expect(pushed).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(pushed).toHaveLength(2);
+  expect(JSON.parse(pushed[1]).furniture).toHaveLength(1);
+  stop();
+});
