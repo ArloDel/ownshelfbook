@@ -17,6 +17,7 @@ export interface UiState {
   mode: Mode;
   selectedShelfId: string | null;
   selectedSlot: SlotRef | null;
+  selectedFurnitureId: string | null;
   /** Which layer of the selected slot the slot panel shows and places into. */
   slotLayer: Layer;
   checkedBookIds: string[];
@@ -41,6 +42,7 @@ export interface UiState {
   setPage(page: Page): void;
   setMode(mode: Mode): void;
   selectShelf(id: string | null): void;
+  selectFurniture(id: string | null): void;
   selectSlot(slot: SlotRef | null, layer?: Layer): void;
   setSlotLayer(layer: Layer): void;
   toggleChecked(id: string): void;
@@ -71,6 +73,7 @@ export const createUiStore = () =>
     mode: 'tata',
     selectedShelfId: null,
     selectedSlot: null,
+    selectedFurnitureId: null,
     // Fill the back row first: a slot opens on its back layer (single-layer shelves show the front).
     slotLayer: 'belakang',
     checkedBookIds: [],
@@ -88,9 +91,10 @@ export const createUiStore = () =>
     // Exploring belongs to the room page: leaving it ends the walk.
     setPage: (page) => set(page === 'room' ? { page } : { page, exploring: false, exploreCard: null }),
     setMode: (mode) => set({ mode, selectedSlot: null }),
-    selectShelf: (selectedShelfId) => set({ selectedShelfId }),
+    selectShelf: (selectedShelfId) => set({ selectedShelfId, selectedFurnitureId: null }),
     selectSlot: (selectedSlot, slotLayer = 'belakang') =>
-      set({ selectedSlot, slotLayer, selectedShelfId: selectedSlot?.shelfId ?? get().selectedShelfId }),
+      set({ selectedSlot, slotLayer, selectedShelfId: selectedSlot?.shelfId ?? get().selectedShelfId, selectedFurnitureId: null }),
+    selectFurniture: (selectedFurnitureId) => set({ selectedFurnitureId, selectedShelfId: null, selectedSlot: null }),
     setSlotLayer: (slotLayer) => set({ slotLayer }),
     toggleChecked: (id) => {
       const ids = get().checkedBookIds;
