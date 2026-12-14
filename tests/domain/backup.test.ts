@@ -1,4 +1,5 @@
 import { createBook } from '../../src/domain/books';
+import { createFurniture } from '../../src/domain/furniture';
 import { backupFileName, parseBackup, toBackup } from '../../src/domain/backup';
 import { createShelf } from '../../src/domain/shelves';
 import type { AppData } from '../../src/domain/types';
@@ -45,8 +46,8 @@ test('backupFileName uses local date', () => {
   expect(backupFileName(new Date(2026, 10, 3))).toBe('ownshelfbook-backup-2026-11-03.json');
 });
 
-test('writes version 3', () => {
-  expect(JSON.parse(toBackup(data)).version).toBe(3);
+test('writes version 4', () => {
+  expect(JSON.parse(toBackup(data)).version).toBe(4);
 });
 
 test('v1 files are converted to per-row columns', () => {
@@ -125,9 +126,9 @@ describe('spine images in backups', () => {
     expect(() => parseBackup(JSON.stringify(huge))).toThrow('gambar ke-1');
   });
 
-  test('version 4 is still refused', () => {
+  test('version 5 is still refused', () => {
     const obj = JSON.parse(toBackup(data));
-    obj.version = 4;
+    obj.version = 5;
     expect(() => parseBackup(JSON.stringify(obj))).toThrow();
   });
 });
@@ -187,5 +188,34 @@ describe('ISBN in backups', () => {
     const bad = JSON.parse(toBackup(withIsbn));
     bad.books[0].isbn = 9781421506203;
     expect(() => parseBackup(JSON.stringify(bad))).toThrow('buku ke-1');
+  });
+});
+
+describe('furniture in backups', () => {
+  const sofa = createFurniture('sofa');
+  const withFurniture = { ...data, furniture: [sofa] };
+
+  test('furniture makes the round trip', () => {
+    expect(parseBackup(toBackup(withFurniture)).furniture).toEqual([sofa]);
+  });
+
+  test('a version 3 file without furniture loads with no furniture key', () => {
+    const obj = JSON.parse(toBackup(data));
+    obj.version = 3;
+    expect('furniture' in parseBackup(JSON.stringify(obj))).toBe(false);
+  });
+
+  test('an unknown kind or a non-number size is rejected', () => {
+    for (const bad of [{ ...sofa, kind: 'kulkas' }, { ...sofa, widthCm: 'x' }]) {
+      const obj = JSON.parse(toBackup(withFurniture));
+      obj.furniture = [bad];
+      expect(() => parseBackup(JSON.stringify(obj))).toThrow(/furnitur ke-1/);
+    }
+  });
+
+  test('a furniture list that is not a list is rejected', () => {
+    const obj = JSON.parse(toBackup(data));
+    obj.furniture = {};
+    expect(() => parseBackup(JSON.stringify(obj))).toThrow(/daftar furnitur/);
   });
 });
