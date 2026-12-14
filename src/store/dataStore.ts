@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { seriesKey } from '../domain/covers';
+import { createFurniture, sanitizeFurniture } from '../domain/furniture';
 import { isLastPublishedVolume, MAX_COVER_CHARS, MAX_LAST_PUBLISHED, parseBackup, toBackup } from '../domain/backup';
 import { createBook, createSeriesBooks, type NewBookInput, type NewSeriesInput } from '../domain/books';
 import {
@@ -27,7 +28,7 @@ import {
   MAX_ROWS_COLS,
   minInnerWidth,
 } from '../domain/shelves';
-import type { AppData, Book, BookFront, Cover, LastPublished, Layer, Room, Shelf, ShelfModel, SlotRef } from '../domain/types';
+import type { AppData, Book, BookFront, Furniture, FurnitureKind, Cover, LastPublished, Layer, Room, Shelf, ShelfModel, SlotRef } from '../domain/types';
 import { DEFAULT_ROOM } from '../persistence/db';
 import * as repo from '../persistence/repo';
 
@@ -37,6 +38,7 @@ export interface DataState {
   loaded: boolean;
   room: Room;
   shelves: Shelf[];
+  furniture: Furniture[];
   books: Book[];
   /** Series spine images by series key (`series ?? title`), as data URLs. */
   covers: Record<string, string>;
@@ -60,6 +62,11 @@ export interface DataState {
   reshapeShelf(id: string, shape: Shelf): Promise<void>;
   duplicateShelf(id: string): Promise<string>;
   deleteShelf(id: string): Promise<void>;
+  /** A new piece in the middle of the room. */
+  addFurniture(kind: FurnitureKind): Promise<string>;
+  updateFurniture(id: string, patch: Partial<Furniture>): Promise<void>;
+  duplicateFurniture(id: string): Promise<string>;
+  deleteFurniture(id: string): Promise<void>;
   placeBooks(ids: string[], slot: SlotRef, layer?: Layer): Promise<void>;
   /** Move a placed book to the end of the other layer of its slot. */
   moveToLayer(id: string, layer: Layer): Promise<void>;
@@ -141,7 +148,7 @@ function sanitizeShelf(s: Shelf, room: Room): Shelf {
 /** Make imported data safe: unique ids, sane sizes, placements only into slots that exist. */
 function normaliseImport(d: AppData): AppData {
   const dupe = (ids: string[]) => ids.find((id, i) => ids.indexOf(id) !== i);
-  if (dupe(d.books.map((b) => b.id)) || dupe(d.shelves.map((s) => s.id))) {
+  if (dupe(d.books.map((b) => b.id)) || dupe(d.shelves.map((s) => s.id)) || dupe((d.furniture ?? []).map((f) => f.id))) {
     throw new Error('File cadangan tidak valid: ada id ganda');
   }
   const room = clampRoom(d.room);
@@ -165,7 +172,15 @@ function normaliseImport(d: AppData): AppData {
   // A front cover only comes in with its book.
   const ids = new Set(books.map((b) => b.id));
   const fronts = d.fronts?.filter((f) => ids.has(f.bookId));
-  return { room, shelves, books: normalizeOrders(books), covers: d.covers, fronts, lastPublished: d.lastPublished };
+  return {
+    room,
+    shelves,
+    books: normalizeOrders(books),
+    covers: d.covers,
+    fronts,
+    lastPublished: d.lastPublished,
+    ...(d.furniture ? { furniture: d.furniture.map((f) => sanitizeFurniture(f, room)) } : {}),
+  };
 }
 
 function nextShelfName(shelves: Shelf[]): string {
@@ -188,17 +203,17 @@ export const createDataStore = () =>
      * a change on screen that is not on disk.
      */
     async function commit(
-      next: Partial<Pick<DataState, 'books' | 'shelves' | 'room' | 'covers' | 'fronts' | 'lastPublished'>>,
+      next: Partial<Pick<DataState, 'books' | 'shelves' | 'furniture' | 'room' | 'covers' | 'fronts' | 'lastPublished'>>,
       write: () => Promise<void>,
     ): Promise<boolean> {
-      const { books, shelves, room, covers, fronts, lastPublished } = get();
+      const { books, shelves, furniture, room, covers, fronts, lastPublished } = get();
       set(next);
       try {
         await repo.transact(write);
         return true;
       } catch (err) {
         console.error(err);
-        set({ books, shelves, room, covers, fronts, lastPublished, error: SAVE_ERROR });
+        set({ books, shelves, furniture, room, covers, fronts, lastPublished, error: SAVE_ERROR });
         return false;
       }
     }
@@ -219,12 +234,21 @@ export const createDataStore = () =>
       if (image.length > MAX_COVER_CHARS) throw new Error('Gambar terlalu besar untuk disimpan. Pilih gambar lain.');
     }
 
+    function furnitureById(id: string) {
+      const f = get().furniture.find((x) => x.id === id);
+      if (!f) throw new Error('Furnitur tidak ditemukan');
+      return f;
+    }
+
+    const saveFurniture = (next: Furniture[]) => commit({ furniture: next }, () => repo.saveFurniture(next));
+
     const replaceShelf = (shelf: Shelf) => get().shelves.map((s) => (s.id === shelf.id ? shelf : s));
 
     return {
       loaded: false,
       room: DEFAULT_ROOM,
       shelves: [],
+      furniture: [],
       books: [],
       covers: {},
       fronts: {},
@@ -360,6 +384,28 @@ export const createDataStore = () =>
         });
       },
 
+      async addFurniture(kind) {
+        const f = sanitizeFurniture(createFurniture(kind), get().room);
+        await saveFurniture([...get().furniture, f]);
+        return f.id;
+      },
+
+      async updateFurniture(id, patch) {
+        const f = sanitizeFurniture({ ...furnitureById(id), ...patch, id }, get().room);
+        await saveFurniture(get().furniture.map((x) => (x.id === id ? f : x)));
+      },
+
+      async duplicateFurniture(id) {
+        const src = furnitureById(id);
+        const copy = sanitizeFurniture({ ...src, id: crypto.randomUUID(), position: { x: src.position.x + 20, z: src.position.z } }, get().room);
+        await saveFurniture([...get().furniture, copy]);
+        return copy.id;
+      },
+
+      async deleteFurniture(id) {
+        await saveFurniture(get().furniture.filter((f) => f.id !== id));
+      },
+
       async placeBooks(ids, slot, layer = 'depan') {
         await commitBooks(placeBooksDomain(get().books, ids, slot, layer));
       },
@@ -420,10 +466,11 @@ export const createDataStore = () =>
       },
 
       exportData() {
-        const { room, shelves, books, covers, fronts, lastPublished } = get();
+        const { room, shelves, furniture, books, covers, fronts, lastPublished } = get();
         return toBackup({
           room,
           shelves,
+          furniture,
           books,
           covers: Object.entries(covers).map(([key, image]) => ({ key, image })),
           fronts: Object.entries(fronts).map(([bookId, image]) => ({ bookId, image })),
