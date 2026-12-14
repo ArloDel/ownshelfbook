@@ -6,11 +6,12 @@ import { DEFAULT_ROOM } from '../../src/persistence/db';
 export async function resetAll() {
   await db.delete();
   await db.open();
-  useDataStore.setState({ loaded: true, room: DEFAULT_ROOM, shelves: [], books: [], covers: {}, fronts: {}, lastPublished: {} });
+  useDataStore.setState({ loaded: true, room: DEFAULT_ROOM, shelves: [], furniture: [], books: [], covers: {}, fronts: {}, lastPublished: {} });
   useUiStore.setState({
     page: 'room',
     mode: 'tata',
     selectedShelfId: null,
+    selectedFurnitureId: null,
     selectedSlot: null,
     checkedBookIds: [],
     highlightBookId: null,
