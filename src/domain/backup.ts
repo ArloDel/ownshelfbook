@@ -137,7 +137,8 @@ function checkFurniture(f: unknown, i: number): Furniture {
     isNum(f.widthCm) &&
     isNum(f.depthCm) &&
     isNum(f.heightCm) &&
-    isStr(f.color);
+    isStr(f.color) &&
+    /^#[0-9a-f]{6}$/i.test(f.color);
   if (!ok) fail(`furnitur ke-${i + 1}`);
   return f as unknown as Furniture;
 }
