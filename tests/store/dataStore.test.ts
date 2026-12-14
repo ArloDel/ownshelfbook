@@ -497,3 +497,13 @@ describe('furniture', () => {
     await expect(s.getState().importData(text)).rejects.toThrow(/id ganda/);
   });
 });
+
+test('shrinking the room pulls furniture back inside', async () => {
+  const s = createDataStore();
+  await s.getState().hydrate();
+  const id = await s.getState().addFurniture('meja');
+  await s.getState().updateFurniture(id, { widthCm: 100, depthCm: 100, position: { x: 200, z: 0 } });
+  await s.getState().setRoom({ ...DEFAULT_ROOM, widthCm: 200 });
+  expect(s.getState().furniture[0].position.x).toBeLessThanOrEqual(50);
+  expect((await loadAll()).furniture![0].position.x).toBeLessThanOrEqual(50);
+});
