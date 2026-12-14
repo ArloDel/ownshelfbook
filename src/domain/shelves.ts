@@ -161,9 +161,8 @@ export function migrateShelfV1(s: ShelfV1): Shelf {
 }
 
 /** Half-extents of the rotated footprint's axis-aligned bounding box. */
-function aabbHalf(s: Shelf): { hx: number; hz: number } {
-  const { width, depth } = shelfSize(s);
-  const t = (s.rotationY * Math.PI) / 180;
+function aabbHalf(rotationY: number, width: number, depth: number): { hx: number; hz: number } {
+  const t = (rotationY * Math.PI) / 180;
   const c = Math.abs(Math.cos(t));
   const n = Math.abs(Math.sin(t));
   return { hx: (c * width + n * depth) / 2, hz: (n * width + c * depth) / 2 };
@@ -174,15 +173,21 @@ function clampAxis(v: number, half: number, roomHalf: number): number {
   return Math.min(roomHalf - half, Math.max(-roomHalf + half, v));
 }
 
+/** Keep a rotated width×depth footprint inside the room; one that is too big sits in the middle. */
+export function clampFootprint(
+  position: { x: number; z: number },
+  rotationY: number,
+  width: number,
+  depth: number,
+  room: Room,
+): { x: number; z: number } {
+  const { hx, hz } = aabbHalf(rotationY, width, depth);
+  return { x: clampAxis(position.x, hx, room.widthCm / 2), z: clampAxis(position.z, hz, room.depthCm / 2) };
+}
+
 export function clampShelfToRoom(s: Shelf, room: Room): Shelf {
-  const { hx, hz } = aabbHalf(s);
-  return {
-    ...s,
-    position: {
-      x: clampAxis(s.position.x, hx, room.widthCm / 2),
-      z: clampAxis(s.position.z, hz, room.depthCm / 2),
-    },
-  };
+  const { width, depth } = shelfSize(s);
+  return { ...s, position: clampFootprint(s.position, s.rotationY, width, depth, room) };
 }
 
 type Vec = [number, number];
