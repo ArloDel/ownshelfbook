@@ -27,6 +27,8 @@ export function FurniturePanel() {
       <div className="row">
         <NumberField label="Lebar" value={f.widthCm} min={FURNITURE_MIN_CM} max={FURNITURE_MAX_CM} suffix="cm" onChange={(v) => set({ widthCm: v })} />
         <NumberField label="Dalam" value={f.depthCm} min={FURNITURE_MIN_CM} max={FURNITURE_MAX_CM} suffix="cm" onChange={(v) => set({ depthCm: v })} />
+      </div>
+      <div className="row">
         <NumberField label="Tinggi" value={f.heightCm} min={FURNITURE_MIN_CM} max={FURNITURE_MAX_CM} suffix="cm" onChange={(v) => set({ heightCm: v })} />
       </div>
 
