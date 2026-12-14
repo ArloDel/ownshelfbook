@@ -1,6 +1,7 @@
 import { useFrame, useThree, type RootState } from '@react-three/fiber';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { Vector3 } from 'three';
+import { blocksWalk } from '../../domain/furniture';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
 import { prefersReducedMotion } from './motion';
@@ -47,8 +48,8 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
   // Enter: remember the orbit camera, stand at the start point. Leave: put the orbit camera back.
   useEffect(() => {
     const saved = { position: camera.position.clone(), rotation: camera.rotation.clone() };
-    const { room, shelves } = useDataStore.getState();
-    const start = startPoint(room, shelves);
+    const { room, shelves, furniture } = useDataStore.getState();
+    const start = startPoint(room, [...shelves, ...furniture.filter(blocksWalk)]);
     pos.current = { x: start.x, z: start.z };
     view.current = { yaw: start.yaw, pitch: 0 };
     walkTarget.current = null;
@@ -166,7 +167,8 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
   }, [dom]);
 
   useFrame((_, delta) => {
-    const { room, shelves } = useDataStore.getState();
+    const { room, shelves, furniture } = useDataStore.getState();
+    const things = [...shelves, ...furniture.filter(blocksWalk)];
     const dt = Math.min(delta, 0.1);
     const speed = (run.current ? RUN_SPEED_CM : WALK_SPEED_CM) * dt;
     const { yaw, pitch } = view.current;
@@ -181,15 +183,15 @@ export function ExploreControls({ walkTarget }: { walkTarget: MutableRefObject<F
       const len = Math.hypot(f, r);
       const dx = ((fx * f + Math.cos(yaw) * r) / len) * speed;
       const dz = ((fz * f - Math.sin(yaw) * r) / len) * speed;
-      pos.current = moveWithCollision(pos.current, dx, dz, room, shelves);
+      pos.current = moveWithCollision(pos.current, dx, dz, room, things);
     } else if (walkTarget.current && reduced.current) {
       // No animation: arrive at once, but still stopped by whatever is in the way.
-      pos.current = walkStraight(pos.current, walkTarget.current, room, shelves);
+      pos.current = walkStraight(pos.current, walkTarget.current, room, things);
       walkTarget.current = null;
     } else if (walkTarget.current) {
       const target = walkTarget.current;
       const step = stepToward(pos.current, target, speed);
-      const next = moveWithCollision(pos.current, step.pos.x - pos.current.x, step.pos.z - pos.current.z, room, shelves);
+      const next = moveWithCollision(pos.current, step.pos.x - pos.current.x, step.pos.z - pos.current.z, room, things);
       const stuck = next.x === pos.current.x && next.z === pos.current.z;
       pos.current = next;
       if (step.done || stuck) walkTarget.current = null;

@@ -1,5 +1,5 @@
-import { shelfSize } from '../../domain/shelves';
-import type { Room, Shelf } from '../../domain/types';
+import { footprintSize } from '../../domain/furniture';
+import type { Furniture, Room, Shelf } from '../../domain/types';
 
 /** Rules for walking around the room (Jelajahi). Positions are floor cm `{ x, z }`, angles radians. */
 
@@ -36,9 +36,11 @@ export function stepEye(cur: number, target: number, dt: number, reduced: boolea
   return cur + Math.sign(target - cur) * step;
 }
 
-/** Inside a shelf's turned footprint, grown by the body radius. */
-function hitsShelf(p: Floor, s: Shelf): boolean {
-  const { width, depth } = shelfSize(s);
+type Thing = Shelf | Furniture;
+
+/** Inside a thing's turned footprint, grown by the body radius. */
+function hitsShelf(p: Floor, s: Thing): boolean {
+  const { width, depth } = footprintSize(s);
   const t = (s.rotationY * Math.PI) / 180;
   const dx = p.x - s.position.x;
   const dz = p.z - s.position.z;
@@ -48,23 +50,23 @@ function hitsShelf(p: Floor, s: Shelf): boolean {
   return Math.abs(lx) < width / 2 + PLAYER_RADIUS_CM && Math.abs(lz) < depth / 2 + PLAYER_RADIUS_CM;
 }
 
-export function isBlocked(p: Floor, room: Room, shelves: Shelf[]): boolean {
+export function isBlocked(p: Floor, room: Room, things: Thing[]): boolean {
   const hx = room.widthCm / 2 - PLAYER_RADIUS_CM;
   const hz = room.depthCm / 2 - PLAYER_RADIUS_CM;
   if (Math.abs(p.x) > hx || Math.abs(p.z) > hz) return true;
-  return shelves.some((s) => hitsShelf(p, s));
+  return things.some((s) => hitsShelf(p, s));
 }
 
 /** Move by (dx, dz); when that is blocked, slide along whichever single axis is still free. */
-export function moveWithCollision(from: Floor, dx: number, dz: number, room: Room, shelves: Shelf[]): Floor {
+export function moveWithCollision(from: Floor, dx: number, dz: number, room: Room, things: Thing[]): Floor {
   const both = { x: from.x + dx, z: from.z + dz };
   // Someone already inside a shelf (a crowded start) may always move, so they can walk out.
-  if (isBlocked(from, room, shelves)) return both;
-  if (!isBlocked(both, room, shelves)) return both;
+  if (isBlocked(from, room, things)) return both;
+  if (!isBlocked(both, room, things)) return both;
   const alongX = { x: from.x + dx, z: from.z };
-  if (dx !== 0 && !isBlocked(alongX, room, shelves)) return alongX;
+  if (dx !== 0 && !isBlocked(alongX, room, things)) return alongX;
   const alongZ = { x: from.x, z: from.z + dz };
-  if (dz !== 0 && !isBlocked(alongZ, room, shelves)) return alongZ;
+  if (dz !== 0 && !isBlocked(alongZ, room, things)) return alongZ;
   return from;
 }
 
@@ -72,9 +74,9 @@ export function moveWithCollision(from: Floor, dx: number, dz: number, room: Roo
 const yawTowards = (from: Floor, to: Floor) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
 /** Where a walk starts: in front of the shelf nearest the middle, else the middle; always a free spot. */
-export function startPoint(room: Room, shelves: Shelf[]): Floor & { yaw: number } {
+export function startPoint(room: Room, things: Thing[]): Floor & { yaw: number } {
   const middle = { x: 0, z: 0 };
-  const nearest = [...shelves].sort(
+  const nearest = things.filter((t) => !('kind' in t)).sort(
     (a, b) => Math.hypot(a.position.x, a.position.z) - Math.hypot(b.position.x, b.position.z),
   )[0];
   let spot: Floor & { yaw: number } = { ...middle, yaw: 0 };
@@ -83,16 +85,16 @@ export function startPoint(room: Room, shelves: Shelf[]): Floor & { yaw: number 
     const front = { x: nearest.position.x + Math.sin(t) * START_DISTANCE_CM, z: nearest.position.z + Math.cos(t) * START_DISTANCE_CM };
     spot = { ...front, yaw: yawTowards(front, nearest.position) };
   }
-  if (!isBlocked(spot, room, shelves)) return spot;
+  if (!isBlocked(spot, room, things)) return spot;
   // Rings around the middle, 10 cm apart, until a free spot turns up.
   const reach = Math.max(room.widthCm, room.depthCm) / 2;
-  if (!isBlocked(middle, room, shelves)) return { ...middle, yaw: nearest ? yawTowards(middle, nearest.position) : 0 };
+  if (!isBlocked(middle, room, things)) return { ...middle, yaw: nearest ? yawTowards(middle, nearest.position) : 0 };
   for (let r = SEARCH_STEP_CM; r <= reach; r += SEARCH_STEP_CM) {
     const directions = Math.max(8, Math.ceil((2 * Math.PI * r) / SEARCH_SPACING_CM));
     for (let k = 0; k < directions; k++) {
       const a = (k / directions) * Math.PI * 2;
       const p = { x: Math.sin(a) * r, z: Math.cos(a) * r };
-      if (!isBlocked(p, room, shelves)) return { ...p, yaw: nearest ? yawTowards(p, nearest.position) : 0 };
+      if (!isBlocked(p, room, things)) return { ...p, yaw: nearest ? yawTowards(p, nearest.position) : 0 };
     }
   }
   return { ...middle, yaw: 0 };
@@ -125,11 +127,11 @@ export function isTypingTarget(el: EventTarget | null): boolean {
 }
 
 /** Walk to a spot in one go (no animation), in 10 cm steps that stop where something is in the way. */
-export function walkStraight(from: Floor, target: Floor, room: Room, shelves: Shelf[]): Floor {
+export function walkStraight(from: Floor, target: Floor, room: Room, things: Thing[]): Floor {
   let pos = from;
   for (let i = 0; i < 1000; i++) {
     const step = stepToward(pos, target, SEARCH_SPACING_CM);
-    const next = moveWithCollision(pos, step.pos.x - pos.x, step.pos.z - pos.z, room, shelves);
+    const next = moveWithCollision(pos, step.pos.x - pos.x, step.pos.z - pos.z, room, things);
     if (Math.hypot(next.x - pos.x, next.z - pos.z) < 0.5) return next;
     pos = next;
     if (step.done) return pos;
