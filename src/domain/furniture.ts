@@ -21,6 +21,9 @@ export const FURNITURE_PRESETS: Record<FurnitureKind, FurniturePreset> = {
   lampu: { label: 'Lampu lantai', widthCm: 35, depthCm: 35, heightCm: 160, elevationCm: 0, color: '#555555' },
   nakas: { label: 'Nakas', widthCm: 45, depthCm: 40, heightCm: 55, elevationCm: 0, color: '#a47c52' },
   tanaman: { label: 'Tanaman', widthCm: 40, depthCm: 40, heightCm: 100, elevationCm: 0, color: '#b5654a' },
+  // Small lamps start on top of a default nightstand (55 cm) and table (75 cm).
+  'lampu-tidur': { label: 'Lampu tidur', widthCm: 25, depthCm: 25, heightCm: 40, elevationCm: 55, color: '#8a7a66' },
+  'lampu-belajar': { label: 'Lampu belajar', widthCm: 15, depthCm: 25, heightCm: 45, elevationCm: 75, color: '#3f5a73' },
 };
 
 export const FURNITURE_MIN_CM = 1;
@@ -134,6 +137,20 @@ export function furnitureParts(f: Furniture): Part[] {
         box('pot', 0, 0, 0, W * 0.6, H * 0.3, D * 0.6, c),
         box('daun1', 0, H * 0.3, 0, W * 0.8, H * 0.35, D * 0.8, '#4f7a3a'),
         box('daun2', 0, H * 0.65, 0, W * 0.5, H * 0.35, D * 0.5, '#4f7a3a'),
+      ];
+    case 'lampu-tidur':
+      return [
+        box('alas', 0, 0, 0, W * 0.5, H * 0.08, D * 0.5, c),
+        box('tiang', 0, H * 0.08, 0, W * 0.15, H * 0.5, D * 0.15, c),
+        box('kap', 0, H * 0.58, 0, W, H * 0.42, D, '#f4e3b5'),
+      ];
+    case 'lampu-belajar':
+      // Base and post at the back, an arm reaching forward, the head hanging over the desk at the front.
+      return [
+        box('alas', 0, 0, -D * 0.2, W, H * 0.05, D * 0.6, c),
+        box('tiang', 0, H * 0.05, -D * 0.35, W * 0.12, H * 0.8, D * 0.1, c),
+        box('lengan', 0, H * 0.85, -D * 0.1, W * 0.12, H * 0.08, D * 0.8, c),
+        box('kepala', 0, H * 0.7, D * 0.4, W * 0.8, H * 0.3, D * 0.2, '#f4e3b5'),
       ];
   }
 }

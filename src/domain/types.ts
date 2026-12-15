@@ -84,7 +84,8 @@ export interface LastPublished {
 }
 
 export type FurnitureKind =
-  | 'meja' | 'kursi' | 'kasur' | 'lemari' | 'tv' | 'sofa' | 'karpet' | 'lampu' | 'nakas' | 'tanaman';
+  | 'meja' | 'kursi' | 'kasur' | 'lemari' | 'tv' | 'sofa' | 'karpet' | 'lampu' | 'nakas' | 'tanaman'
+  | 'lampu-tidur' | 'lampu-belajar';
 
 export interface Furniture {
   id: string;
