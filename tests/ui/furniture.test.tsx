@@ -12,7 +12,7 @@ test('add furniture menu adds the chosen kind and selects it', async () => {
   const user = userEvent.setup();
   render(<AddFurnitureMenu />);
   await user.click(screen.getByRole('button', { name: 'Tambah furnitur' }));
-  expect(screen.getAllByRole('menuitem')).toHaveLength(10);
+  expect(screen.getAllByRole('menuitem')).toHaveLength(12);
   await user.click(screen.getByRole('menuitem', { name: 'Sofa' }));
   const [f] = useDataStore.getState().furniture;
   expect(f.kind).toBe('sofa');
