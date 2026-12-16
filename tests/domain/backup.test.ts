@@ -47,8 +47,8 @@ test('backupFileName uses local date', () => {
   expect(backupFileName(new Date(2026, 10, 3))).toBe('ownshelfbook-backup-2026-11-03.json');
 });
 
-test('writes version 4', () => {
-  expect(JSON.parse(toBackup(data)).version).toBe(4);
+test('writes version 5', () => {
+  expect(JSON.parse(toBackup(data)).version).toBe(5);
 });
 
 test('v1 files are converted to per-row columns', () => {
@@ -127,9 +127,9 @@ describe('spine images in backups', () => {
     expect(() => parseBackup(JSON.stringify(huge))).toThrow('gambar ke-1');
   });
 
-  test('version 5 is still refused', () => {
+  test('version 6 is still refused', () => {
     const obj = JSON.parse(toBackup(data));
-    obj.version = 5;
+    obj.version = 6;
     expect(() => parseBackup(JSON.stringify(obj))).toThrow();
   });
 });
