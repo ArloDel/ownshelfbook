@@ -27,6 +27,13 @@ describe('createFurniture', () => {
     expect(FURNITURE_PRESETS.kasur.label).toBe('Tempat tidur');
     expect(FURNITURE_PRESETS.lampu.label).toBe('Lampu lantai');
   });
+
+  it('puts the bedside lamp on a nightstand and the desk lamp on a table', () => {
+    expect(FURNITURE_PRESETS['lampu-tidur'].label).toBe('Lampu tidur');
+    expect(createFurniture('lampu-tidur')).toMatchObject({ widthCm: 25, depthCm: 25, heightCm: 40, elevationCm: 55 });
+    expect(FURNITURE_PRESETS['lampu-belajar'].label).toBe('Lampu belajar');
+    expect(createFurniture('lampu-belajar')).toMatchObject({ widthCm: 15, depthCm: 25, heightCm: 45, elevationCm: 75 });
+  });
 });
 
 describe('furnitureParts', () => {
