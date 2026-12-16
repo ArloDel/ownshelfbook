@@ -1,5 +1,6 @@
 import { createBook } from '../../src/domain/books';
 import { createFurniture } from '../../src/domain/furniture';
+import { createOpening } from '../../src/domain/openings';
 import { backupFileName, parseBackup, toBackup } from '../../src/domain/backup';
 import { createShelf } from '../../src/domain/shelves';
 import type { AppData } from '../../src/domain/types';
@@ -217,5 +218,47 @@ describe('furniture in backups', () => {
     const obj = JSON.parse(toBackup(data));
     obj.furniture = {};
     expect(() => parseBackup(JSON.stringify(obj))).toThrow(/daftar furnitur/);
+  });
+});
+
+describe('openings in backups', () => {
+  const door = createOpening('pintu', 'back', 100);
+  const round = createOpening('jendela-bulat', 'left', 150);
+  const withOpenings = { ...data, openings: [door, round] };
+
+  test('openings make the round trip', () => {
+    expect(parseBackup(toBackup(withOpenings)).openings).toEqual([door, round]);
+  });
+
+  test('a version 4 file without openings loads with no openings key', () => {
+    const obj = JSON.parse(toBackup(data));
+    obj.version = 4;
+    expect('openings' in parseBackup(JSON.stringify(obj))).toBe(false);
+  });
+
+  test('a bad kind, wall, size, colour or hinge is rejected', () => {
+    for (const bad of [
+      { ...door, kind: 'gerbang' },
+      { ...door, wall: 'up' },
+      { ...door, widthCm: 'x' },
+      { ...door, color: 'red' },
+      { ...door, hinge: 'middle' },
+    ]) {
+      const obj = JSON.parse(toBackup(withOpenings));
+      obj.openings = [bad];
+      expect(() => parseBackup(JSON.stringify(obj))).toThrow(/bukaan ke-1/);
+    }
+  });
+
+  test('an openings list that is not a list is rejected', () => {
+    const obj = JSON.parse(toBackup(data));
+    obj.openings = {};
+    expect(() => parseBackup(JSON.stringify(obj))).toThrow(/daftar bukaan/);
+  });
+
+  test('version 6 is refused', () => {
+    const obj = JSON.parse(toBackup(data));
+    obj.version = 6;
+    expect(() => parseBackup(JSON.stringify(obj))).toThrow(/versi 6/);
   });
 });
