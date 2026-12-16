@@ -47,7 +47,9 @@ interface Store {
   subscribe(fn: (s: DataState, prev: DataState) => void): () => void;
 }
 
-const DATA_KEYS = ['room', 'shelves', 'furniture', 'books', 'covers', 'fronts', 'lastPublished'] as const;
+// ponytail: Rec cast only until the store has `openings` (Task 6); then index DataState directly.
+type Rec = Record<string, unknown>;
+const DATA_KEYS = ['room', 'shelves', 'furniture', 'openings', 'books', 'covers', 'fronts', 'lastPublished'] as const;
 const PUSH_DELAY_MS = 2000;
 
 /** Keep `store` in step with `cloud` until the returned function is called. */
@@ -99,7 +101,7 @@ export async function startSync(store: Store, cloud: Cloud): Promise<() => void>
   }
 
   const offStore = store.subscribe((s, prev) => {
-    if (pulling || stopped || !DATA_KEYS.some((k) => s[k] !== prev[k])) return;
+    if (pulling || stopped || !DATA_KEYS.some((k) => (s as unknown as Rec)[k] !== (prev as unknown as Rec)[k])) return;
     setDirty(true);
     setStatus('saving');
     clearTimeout(timer);
