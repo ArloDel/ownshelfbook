@@ -47,8 +47,6 @@ interface Store {
   subscribe(fn: (s: DataState, prev: DataState) => void): () => void;
 }
 
-// ponytail: Rec cast only until the store has `openings` (Task 6); then index DataState directly.
-type Rec = Record<string, unknown>;
 const DATA_KEYS = ['room', 'shelves', 'furniture', 'openings', 'books', 'covers', 'fronts', 'lastPublished'] as const;
 const PUSH_DELAY_MS = 2000;
 
@@ -101,7 +99,7 @@ export async function startSync(store: Store, cloud: Cloud): Promise<() => void>
   }
 
   const offStore = store.subscribe((s, prev) => {
-    if (pulling || stopped || !DATA_KEYS.some((k) => (s as unknown as Rec)[k] !== (prev as unknown as Rec)[k])) return;
+    if (pulling || stopped || !DATA_KEYS.some((k) => s[k] !== prev[k])) return;
     setDirty(true);
     setStatus('saving');
     clearTimeout(timer);
