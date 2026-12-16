@@ -117,10 +117,11 @@ test('an openings change is pushed 2 seconds later', async () => {
   const s = await loadedStore();
   const { cloud, pushed } = fakeCloud();
   const stop = await startSync(s, cloud);
-  // the store gets openings in a later task; set the state directly
-  s.setState({ openings: [createOpening('pintu')] } as never);
+  const o = createOpening('pintu');
+  s.setState({ openings: [o] });
   expect(useSyncStatus.getState().status).toBe('saving');
   await vi.advanceTimersByTimeAsync(2100);
   expect(pushed).toHaveLength(2);
+  expect(JSON.parse(pushed[1]).openings.map((x: { id: string }) => x.id)).toEqual([o.id]);
   stop();
 });

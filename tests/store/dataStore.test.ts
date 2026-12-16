@@ -4,6 +4,7 @@ import { createDataStore } from '../../src/store/dataStore';
 import { setColumnCount, setRowCount } from '../../src/domain/shelves';
 import { createShelf } from '../../src/domain/shelves';
 import { toBackup } from '../../src/domain/backup';
+import { overlappingOpenings } from '../../src/domain/openings';
 import { DEFAULT_ROOM } from '../../src/persistence/db';
 
 beforeEach(async () => {
@@ -506,4 +507,107 @@ test('shrinking the room pulls furniture back inside', async () => {
   await s.getState().setRoom({ ...DEFAULT_ROOM, widthCm: 200 });
   expect(s.getState().furniture[0].position.x).toBeLessThanOrEqual(50);
   expect((await loadAll()).furniture![0].position.x).toBeLessThanOrEqual(50);
+});
+
+describe('openings', () => {
+  async function fresh() {
+    const s = createDataStore();
+    await s.getState().hydrate();
+    return s;
+  }
+  const reload = async () => (await fresh()).getState().openings;
+
+  test('a new window sits on the back wall at 0 and survives a reload', async () => {
+    const s = await fresh();
+    const id = await s.getState().addOpening('jendela');
+    expect(s.getState().openings).toMatchObject([{ id, kind: 'jendela', wall: 'back', alongCm: 0 }]);
+    expect(await reload()).toMatchObject([{ id, alongCm: 0 }]);
+  });
+
+  test('a second window takes the first free spot', async () => {
+    const s = await fresh();
+    await s.getState().addOpening('jendela');
+    await s.getState().addOpening('jendela');
+    expect(s.getState().openings[1].alongCm).toBe(105);
+  });
+
+  test('on a wall with no free spot the window is added at 0 and both overlap', async () => {
+    const s = await fresh();
+    await s.getState().setRoom({ ...DEFAULT_ROOM, widthCm: 100 });
+    const a = await s.getState().addOpening('jendela');
+    await s.getState().updateOpening(a, { widthCm: 60 });
+    const b = await s.getState().addOpening('jendela-lebar');
+    expect(s.getState().openings[1].alongCm).toBe(0);
+    expect(overlappingOpenings(s.getState().openings)).toEqual(new Set([a, b]));
+  });
+
+  test('updateOpening clamps the size', async () => {
+    const s = await fresh();
+    const id = await s.getState().addOpening('jendela');
+    await s.getState().updateOpening(id, { widthCm: 900 });
+    expect(s.getState().openings[0].widthCm).toBe(DEFAULT_ROOM.widthCm - 20);
+    expect((await reload())[0].widthCm).toBe(DEFAULT_ROOM.widthCm - 20);
+  });
+
+  test('moving to a shorter wall clamps along', async () => {
+    const s = await fresh();
+    await s.getState().setRoom({ widthCm: 800, depthCm: 400, heightCm: 250 });
+    const id = await s.getState().addOpening('pintu');
+    await s.getState().updateOpening(id, { alongCm: 200 });
+    await s.getState().updateOpening(id, { wall: 'left' });
+    expect(s.getState().openings[0].alongCm).toBe(150);
+  });
+
+  test('an unknown id is refused', async () => {
+    const s = await fresh();
+    await expect(s.getState().updateOpening('nope', { widthCm: 50 })).rejects.toThrow('Bukaan tidak ditemukan');
+    await expect(s.getState().duplicateOpening('nope')).rejects.toThrow('Bukaan tidak ditemukan');
+  });
+
+  test('duplicate moves 20 along; delete removes', async () => {
+    const s = await fresh();
+    const id = await s.getState().addOpening('jendela');
+    const copy = await s.getState().duplicateOpening(id);
+    expect(copy).not.toBe(id);
+    expect(s.getState().openings[1].alongCm).toBe(20);
+    await s.getState().deleteOpening(id);
+    await s.getState().deleteOpening(copy);
+    expect(s.getState().openings).toHaveLength(0);
+    expect(await reload()).toHaveLength(0);
+  });
+
+  test('shrinking the room re-clamps a wide window', async () => {
+    const s = await fresh();
+    const id = await s.getState().addOpening('jendela-lebar');
+    await s.getState().setRoom({ widthCm: 200, depthCm: 400, heightCm: 150 });
+    expect(s.getState().openings[0]).toMatchObject({ id, widthCm: 180, heightCm: 140, elevationCm: 0 });
+    expect((await reload())[0]).toMatchObject({ widthCm: 180, heightCm: 140, elevationCm: 0 });
+  });
+
+  test('exportData carries openings', async () => {
+    const s = await fresh();
+    const id = await s.getState().addOpening('pintu');
+    expect(JSON.parse(s.getState().exportData()).openings.map((o: { id: string }) => o.id)).toEqual([id]);
+  });
+
+  test('importing a v4 backup keeps the openings', async () => {
+    const s = await fresh();
+    await s.getState().addOpening('pintu');
+    const v4 = { ...JSON.parse(toBackup({ room: DEFAULT_ROOM, shelves: [], books: [] })), version: 4 };
+    delete v4.openings;
+    await s.getState().importData(JSON.stringify(v4));
+    expect(s.getState().openings).toHaveLength(1);
+    expect(await reload()).toHaveLength(1);
+  });
+
+  test('a backup with openings replaces them; a duplicate id is refused', async () => {
+    const s = await fresh();
+    const id = await s.getState().addOpening('pintu');
+    const o = s.getState().openings[0];
+    await s.getState().importData(toBackup({ room: DEFAULT_ROOM, shelves: [], books: [], openings: [] }));
+    expect(s.getState().openings).toHaveLength(0);
+    const text = toBackup({ room: DEFAULT_ROOM, shelves: [], books: [], openings: [o, { ...o }] });
+    await expect(s.getState().importData(text)).rejects.toThrow(/id ganda/);
+    expect(id).toBe(o.id);
+  });
 });
