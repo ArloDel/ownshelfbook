@@ -36,6 +36,7 @@ function SceneContent() {
   const room = useDataStore((s) => s.room);
   const shelves = useDataStore((s) => s.shelves);
   const furniture = useDataStore((s) => s.furniture);
+  const openings = useDataStore((s) => s.openings);
   const updateFurniture = useDataStore((s) => s.updateFurniture);
   const books = useDataStore((s) => s.books);
   const covers = useDataStore((s) => s.covers);
@@ -153,7 +154,7 @@ function SceneContent() {
       <Lights />
       <ShelfSpots shelves={shown} books={books} />
       <group scale={0.01}>
-        <RoomMesh room={room} showGrid={mode === 'tata' && !exploring} closed={exploring} onFloorClick={(p) => (exploring ? walkTo(p) : mode === 'tata' && selectShelf(null))} />
+        <RoomMesh room={room} openings={openings} showGrid={mode === 'tata' && !exploring} closed={exploring} onFloorClick={(p) => (exploring ? walkTo(p) : mode === 'tata' && selectShelf(null))} />
         {shown.map((s) => (
           <ShelfMesh
             key={s.id}
