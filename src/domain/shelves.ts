@@ -192,26 +192,33 @@ export function clampShelfToRoom(s: Shelf, room: Room): Shelf {
 
 type Vec = [number, number];
 
-function footprintCorners(s: Shelf): Vec[] {
-  const { width, depth } = shelfSize(s);
-  const t = (s.rotationY * Math.PI) / 180;
+/** Oriented footprint on the floor: centre, yaw in degrees, size along local x (width) and z (depth). */
+export interface Rect {
+  position: { x: number; z: number };
+  rotationY: number;
+  width: number;
+  depth: number;
+}
+
+function rectCorners(r: Rect): Vec[] {
+  const t = (r.rotationY * Math.PI) / 180;
   const c = Math.cos(t);
   const n = Math.sin(t);
   const local: Vec[] = [
-    [-width / 2, -depth / 2],
-    [width / 2, -depth / 2],
-    [width / 2, depth / 2],
-    [-width / 2, depth / 2],
+    [-r.width / 2, -r.depth / 2],
+    [r.width / 2, -r.depth / 2],
+    [r.width / 2, r.depth / 2],
+    [-r.width / 2, r.depth / 2],
   ];
-  return local.map(([x, z]) => [s.position.x + x * c + z * n, s.position.z - x * n + z * c]);
+  return local.map(([x, z]) => [r.position.x + x * c + z * n, r.position.z - x * n + z * c]);
 }
 
 const EPS = 1e-6;
 
-/** Separating-axis test on the two oriented footprints. Touching edges do not count. */
-export function shelvesOverlap(a: Shelf, b: Shelf): boolean {
-  const pa = footprintCorners(a);
-  const pb = footprintCorners(b);
+/** Separating-axis test on two oriented rectangles. Touching edges do not count. */
+export function rectsOverlap(a: Rect, b: Rect): boolean {
+  const pa = rectCorners(a);
+  const pb = rectCorners(b);
   for (const poly of [pa, pb]) {
     for (let i = 0; i < 2; i++) {
       const [x1, z1] = poly[i];
@@ -226,6 +233,15 @@ export function shelvesOverlap(a: Shelf, b: Shelf): boolean {
     }
   }
   return true;
+}
+
+export function shelvesOverlap(a: Shelf, b: Shelf): boolean {
+  return rectsOverlap(shelfRect(a), shelfRect(b));
+}
+
+function shelfRect(s: Shelf): Rect {
+  const { width, depth } = shelfSize(s);
+  return { position: s.position, rotationY: s.rotationY, width, depth };
 }
 
 export function snapPosition(p: { x: number; z: number }, gridCm = 5): { x: number; z: number } {
