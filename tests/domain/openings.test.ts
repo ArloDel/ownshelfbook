@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { alongFromFloor, createOpening, OPENING_PRESETS, sanitizeOpening } from '../../src/domain/openings';
+import {
+  alongFromFloor, blockedByDoors, createOpening, doorZone, OPENING_PRESETS, overlappingOpenings, sanitizeOpening, wallOpenings,
+} from '../../src/domain/openings';
+import { createFurniture, footprintSize } from '../../src/domain/furniture';
+import { createShelf, rectsOverlap } from '../../src/domain/shelves';
 import type { Opening, Room } from '../../src/domain/types';
 
 const room: Room = { widthCm: 500, depthCm: 400, heightCm: 260 };
@@ -79,5 +83,103 @@ describe('alongFromFloor', () => {
   it('reads x on back/front and z on left/right', () => {
     expect(alongFromFloor('left', { x: 3, z: 7 })).toBe(7);
     expect(alongFromFloor('front', { x: 3, z: 7 })).toBe(3);
+  });
+});
+
+describe('overlappingOpenings', () => {
+  const win = (id: string, wall: Opening['wall'], alongCm: number, extra: Partial<Opening> = {}) =>
+    make({ kind: 'jendela', id, wall, alongCm, ...extra });
+
+  it('flags two windows that touch', () => {
+    expect([...overlappingOpenings([win('a', 'back', 0), win('b', 'back', 100)])].sort()).toEqual(['a', 'b']);
+  });
+
+  it('a gap of exactly 5 cm is fine', () => {
+    expect(overlappingOpenings([win('a', 'back', 0), win('b', 'back', 105)]).size).toBe(0);
+  });
+
+  it('ignores openings on different walls', () => {
+    expect(overlappingOpenings([win('a', 'back', 0), win('b', 'left', 0)]).size).toBe(0);
+  });
+
+  it('a window 5 cm above a door is fine', () => {
+    const door = make({ kind: 'pintu', id: 'd' });
+    expect(overlappingOpenings([door, win('w', 'back', 0, { elevationCm: 215 })]).size).toBe(0);
+  });
+});
+
+describe('wallOpenings', () => {
+  it('keeps list order and drops an opening that overlaps one already kept', () => {
+    const a = make({ kind: 'pintu', id: 'A' });
+    const b = make({ kind: 'jendela', id: 'B', alongCm: 20 });
+    const c = make({ kind: 'jendela', id: 'C', alongCm: 200 });
+    const holes = wallOpenings(room, 'back', [a, b, c]);
+    expect(holes.map((h) => h.id)).toEqual(['A', 'C']);
+    expect(holes[0].door).toBe(true);
+    expect(holes[1].door).toBe(false);
+  });
+
+  it('skips a hole that does not fit the wall', () => {
+    const wide = make({ kind: 'jendela', id: 'W', widthCm: 600 });
+    expect(wallOpenings(room, 'back', [wide])).toEqual([]);
+  });
+
+  it('only returns the asked wall', () => {
+    expect(wallOpenings(room, 'left', [make({ kind: 'pintu' })])).toEqual([]);
+  });
+});
+
+describe('doorZone', () => {
+  it('pintu zone is as deep as it is wide', () => {
+    expect(doorZone(make({ kind: 'pintu' }), room)).toEqual({ position: { x: 0, z: -155 }, rotationY: 0, width: 90, depth: 90 });
+  });
+
+  it('door swinging out only needs 30 cm', () => {
+    expect(doorZone(make({ kind: 'pintu', swing: 'out' }), room)).toMatchObject({ position: { x: 0, z: -185 }, depth: 30 });
+  });
+
+  it('double door on a side wall swaps width and depth', () => {
+    const o = make({ kind: 'pintu-ganda', wall: 'left', alongCm: 50 });
+    expect(doorZone(o, room)).toMatchObject({ position: { x: -210, z: 50 }, width: 80, depth: 160 });
+  });
+
+  it('sliding door uses 30 cm; front wall sits at +z', () => {
+    expect(doorZone(make({ kind: 'pintu-geser', wall: 'front' }), room)).toMatchObject({ position: { x: 0, z: 185 }, width: 180, depth: 30 });
+  });
+
+  it('windows have no zone', () => {
+    expect(doorZone(make({ kind: 'jendela' }), room)).toBeNull();
+  });
+});
+
+describe('blockedByDoors', () => {
+  const door = make({ kind: 'pintu', id: 'd' }); // zone x -45..45, z -200..-110
+
+  it('marks furniture standing in the zone', () => {
+    const f = createFurniture('meja', { x: 0, z: -170 });
+    expect(blockedByDoors([f], [door], room)).toEqual(new Set([f.id]));
+  });
+
+  it('ignores rugs and things hung high', () => {
+    const rug = createFurniture('karpet', { x: 0, z: -170 });
+    const tv = { ...createFurniture('tv', { x: 0, z: -170 }), elevationCm: 100 };
+    expect(blockedByDoors([rug, tv], [door], room).size).toBe(0);
+  });
+
+  it('uses the rotated footprint', () => {
+    const shelf = { ...createShelf('rak-buku', 'r'), elevationCm: 0, rotationY: 45, depthCm: 120 };
+    const { width, depth } = footprintSize(shelf);
+    // A 45 degree rect reaches (width + depth) / 2 * cos45 sideways, past its unrotated half width.
+    // Centre is 1 cm beyond the zone edge (x = 45) plus the unrotated half width, so only the rotated corner gets in.
+    const reach = ((width + depth) / 2) * Math.SQRT1_2;
+    shelf.position = { x: 45 + width / 2 + 1, z: -155 };
+    expect(reach).toBeGreaterThan(width / 2 + 1);
+    expect(rectsOverlap({ ...shelf, rotationY: 0, ...footprintSize(shelf) }, doorZone(door, room)!)).toBe(false);
+    expect(blockedByDoors([shelf], [door], room)).toEqual(new Set([shelf.id]));
+  });
+
+  it('leaves furniture outside the zone alone', () => {
+    const f = createFurniture('meja', { x: 150, z: 0 });
+    expect(blockedByDoors([f], [door], room).size).toBe(0);
   });
 });
