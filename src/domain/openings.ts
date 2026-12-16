@@ -1,4 +1,6 @@
-import type { Opening, OpeningKind, Room, WallSide } from './types';
+import { blocksWalk, footprintSize } from './furniture';
+import { rectsOverlap, type Rect } from './shelves';
+import type { Furniture, Opening, OpeningKind, Room, Shelf, WallSide } from './types';
 
 export interface OpeningPreset {
   label: string;
@@ -62,4 +64,94 @@ export function sanitizeOpening(o: Opening, room: Room): Opening {
   if (hasHinge(o.kind)) out.hinge = hinge ?? p.hinge;
   if (hasSwing(o.kind)) out.swing = swing ?? p.swing;
   return out;
+}
+
+/** Openings closer than this (cm) count as overlapping. */
+const OPENING_GAP_CM = 5;
+
+export function openingRect(o: Opening): { a0: number; a1: number; y0: number; y1: number } {
+  return {
+    a0: o.alongCm - o.widthCm / 2,
+    a1: o.alongCm + o.widthCm / 2,
+    y0: o.elevationCm,
+    y1: o.elevationCm + o.heightCm,
+  };
+}
+
+type OpeningRect = ReturnType<typeof openingRect>;
+
+const rectsTooClose = (a: OpeningRect, b: OpeningRect): boolean =>
+  a.a0 < b.a1 + OPENING_GAP_CM && b.a0 < a.a1 + OPENING_GAP_CM &&
+  a.y0 < b.y1 + OPENING_GAP_CM && b.y0 < a.y1 + OPENING_GAP_CM;
+
+export function overlappingOpenings(list: Opening[]): Set<string> {
+  const ids = new Set<string>();
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      if (list[i].wall === list[j].wall && rectsTooClose(openingRect(list[i]), openingRect(list[j]))) {
+        ids.add(list[i].id).add(list[j].id);
+      }
+    }
+  }
+  return ids;
+}
+
+export interface Hole {
+  id: string;
+  round: boolean;
+  door: boolean;
+  a0: number;
+  a1: number;
+  y0: number;
+  y1: number;
+}
+
+/** Holes to cut in one wall, in list order. A hole that does not fit, or overlaps one already kept, is skipped. */
+export function wallOpenings(room: Room, wall: WallSide, list: Opening[]): Hole[] {
+  const half = wallLength(room, wall) / 2;
+  const kept: Hole[] = [];
+  for (const o of list) {
+    if (o.wall !== wall) continue;
+    const r = openingRect(o);
+    if (r.a0 < -half || r.a1 > half || r.y1 > room.heightCm) continue;
+    if (kept.some((k) => rectsTooClose(k, r))) continue;
+    kept.push({ id: o.id, round: o.kind === 'jendela-bulat', door: isDoor(o.kind), ...r });
+  }
+  return kept;
+}
+
+/** How far into the room a door needs clear floor. */
+function zoneDepth(o: Opening): number {
+  if (o.swing === 'out') return 30;
+  if (o.kind === 'pintu') return o.widthCm;
+  if (o.kind === 'pintu-ganda') return o.widthCm / 2;
+  return 30;
+}
+
+/** Floor area a door needs clear, against its wall inside the room. Null for windows. */
+export function doorZone(o: Opening, room: Room): Rect | null {
+  if (!isDoor(o.kind)) return null;
+  const d = zoneDepth(o);
+  const sideWall = o.wall === 'left' || o.wall === 'right';
+  const sign = o.wall === 'back' || o.wall === 'left' ? -1 : 1;
+  const edge = (sideWall ? room.widthCm : room.depthCm) / 2;
+  const across = sign * (edge - d / 2);
+  return {
+    position: sideWall ? { x: across, z: o.alongCm } : { x: o.alongCm, z: across },
+    rotationY: 0,
+    width: sideWall ? d : o.widthCm,
+    depth: sideWall ? o.widthCm : d,
+  };
+}
+
+/** Ids of shelves and furniture standing in a door's clear area. Rugs and things at or above 100 cm are skipped. */
+export function blockedByDoors(things: (Shelf | Furniture)[], list: Opening[], room: Room): Set<string> {
+  const zones = list.flatMap((o) => doorZone(o, room) ?? []);
+  const ids = new Set<string>();
+  for (const t of things) {
+    if (t.elevationCm >= 100 || ('kind' in t && !blocksWalk(t))) continue;
+    const rect: Rect = { position: t.position, rotationY: t.rotationY, ...footprintSize(t) };
+    if (zones.some((z) => rectsOverlap(rect, z))) ids.add(t.id);
+  }
+  return ids;
 }
