@@ -7,9 +7,11 @@ import { useDataStore } from '../../store/dataStore';
 import { useUiStore, type Mode } from '../../store/uiStore';
 import { isTypingTarget } from '../scene/walk';
 import { AddFurnitureMenu } from './AddFurnitureMenu';
+import { AddOpeningMenu } from './AddOpeningMenu';
 import { AddShelfMenu } from './AddShelfMenu';
 import { ExploreCard } from './ExploreCard';
 import { FurniturePanel } from './FurniturePanel';
+import { OpeningPanel } from './OpeningPanel';
 import { PhotoButton } from './PhotoButton';
 import { RoomSettings } from './RoomSettings';
 import { ShelfPanel } from './ShelfPanel';
@@ -55,6 +57,8 @@ export function RoomPage() {
   const shelfSelected = useDataStore((s) => s.shelves.some((x) => x.id === selectedShelfId));
   const selectedFurnitureId = useUiStore((s) => s.selectedFurnitureId);
   const furnitureSelected = useDataStore((s) => s.furniture.some((x) => x.id === selectedFurnitureId));
+  const selectedOpeningId = useUiStore((s) => s.selectedOpeningId);
+  const openingSelected = useDataStore((s) => s.openings.some((x) => x.id === selectedOpeningId));
   const slot = useUiStore((s) => s.selectedSlot);
   const slotShelf = useDataStore((s) => s.shelves.find((x) => x.id === slot?.shelfId));
   const unplacedCount = useDataStore((s) => s.books.filter((b) => b.placement === null).length);
@@ -140,6 +144,11 @@ export function RoomPage() {
           <FurniturePanel />
         </aside>
       )}
+      {mode === 'tata' && openingSelected && (
+        <aside className="sheet sheet-right" aria-label="Pengaturan pintu/jendela">
+          <OpeningPanel />
+        </aside>
+      )}
       {mode === 'isi' && slotSelected && (
         <aside className="sheet sheet-right" aria-label="Panel slot">
           <SlotPanel />
@@ -187,6 +196,7 @@ export function RoomPage() {
           </Button>
           <AddShelfMenu />
           <AddFurnitureMenu />
+          <AddOpeningMenu />
           <RoomSettings />
         </div>
       </div>
