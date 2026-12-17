@@ -16,6 +16,9 @@ describe('wallOutline', () => {
   it('ignores window holes', () => {
     expect(wallOutline(500, 260, 4, [hole({ door: false, y0: 90, y1: 210 })])).toHaveLength(4);
   });
+  it('notches the floor for a window at elevation 0', () => {
+    expect(wallOutline(500, 260, 4, [hole({ door: false, y0: 0, y1: 120 })])).toHaveLength(8);
+  });
   it('does not repeat a point when a door touches the corner', () => {
     const o = wallOutline(500, 260, 0, [hole({ a0: -250, a1: -160 })]);
     expect(o).toEqual([[-250, 0], [-250, 210], [-160, 210], [-160, 0], [250, 0], [250, 260], [-250, 260]]);
@@ -30,6 +33,6 @@ describe('baseboardSpans', () => {
     expect(baseboardSpans(500, [hole({ a0: -250, a1: -160 })])).toEqual([[-160, 250]]);
   });
   it('ignores windows', () => {
-    expect(baseboardSpans(500, [hole({ door: false })])).toEqual([[-250, 250]]);
+    expect(baseboardSpans(500, [hole({ door: false, y0: 90 })])).toEqual([[-250, 250]]);
   });
 });

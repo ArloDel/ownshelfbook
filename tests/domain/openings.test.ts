@@ -124,6 +124,21 @@ describe('wallOpenings', () => {
     expect(wallOpenings(room, 'back', [wide])).toEqual([]);
   });
 
+  it('skips a hole whose top touches the ceiling', () => {
+    const tall = make({ kind: 'jendela', id: 'T', elevationCm: 140, heightCm: 120 });
+    expect(wallOpenings(room, 'back', [tall])).toEqual([]);
+  });
+
+  it('skips a window touching a side edge of a left or right wall, but keeps it on the back wall', () => {
+    const edge = (wall: Opening['wall'], half: number) => make({ kind: 'jendela', id: 'E', wall, alongCm: -half + 50 });
+    expect(wallOpenings(room, 'left', [edge('left', 200)])).toEqual([]);
+    expect(wallOpenings(room, 'back', [edge('back', 250)]).map((h) => h.id)).toEqual(['E']);
+  });
+
+  it('keeps a door at the corner of a left wall', () => {
+    expect(wallOpenings(room, 'left', [make({ kind: 'pintu', wall: 'left', alongCm: -155 })])).toHaveLength(1);
+  });
+
   it('only returns the asked wall', () => {
     expect(wallOpenings(room, 'left', [make({ kind: 'pintu' })])).toEqual([]);
   });
