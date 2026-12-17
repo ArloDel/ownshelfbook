@@ -157,3 +157,17 @@ export function blockedByDoors(things: (Shelf | Furniture)[], list: Opening[], r
   }
   return ids;
 }
+
+const MARK_DEPTH_CM = 8;
+
+/** A strip on the floor along the foot of the opening's wall, inside the room: its click target in Tata. */
+export function openingFloorMark(o: Opening, room: Room): { position: [number, number, number]; size: [number, number] } {
+  const y = 0.1;
+  const inset = MARK_DEPTH_CM / 2;
+  switch (o.wall) {
+    case 'back': return { position: [o.alongCm, y, -room.depthCm / 2 + inset], size: [o.widthCm, MARK_DEPTH_CM] };
+    case 'front': return { position: [o.alongCm, y, room.depthCm / 2 - inset], size: [o.widthCm, MARK_DEPTH_CM] };
+    case 'left': return { position: [-room.widthCm / 2 + inset, y, o.alongCm], size: [MARK_DEPTH_CM, o.widthCm] };
+    case 'right': return { position: [room.widthCm / 2 - inset, y, o.alongCm], size: [MARK_DEPTH_CM, o.widthCm] };
+  }
+}
