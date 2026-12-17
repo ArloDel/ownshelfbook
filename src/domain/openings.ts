@@ -22,6 +22,7 @@ export const OPENING_PRESETS: Record<OpeningKind, OpeningPreset> = {
 
 export const OPENING_COLOR = '#f4efe6';
 export const OPENING_MIN_CM = 30;
+const ROUND_MIN_ELEVATION_CM = 10;
 
 export const isDoor = (kind: OpeningKind): boolean => kind.startsWith('pintu');
 export const hasHinge = (kind: OpeningKind): boolean => kind === 'pintu';
@@ -53,9 +54,12 @@ export function sanitizeOpening(o: Opening, room: Room): Opening {
   const heightCm = round
     ? widthCm
     : clamp(Number.isFinite(o.heightCm) ? o.heightCm : p.heightCm, OPENING_MIN_CM, maxH);
+  const maxElevation = Math.max(0, room.heightCm - 10 - heightCm);
+  // A round hole on the floor would become a square notch in the wall.
+  const minElevation = round ? Math.min(ROUND_MIN_ELEVATION_CM, maxElevation) : 0;
   const elevationCm = isDoor(o.kind)
     ? 0
-    : clamp(Number.isFinite(o.elevationCm) ? o.elevationCm : p.elevationCm, 0, Math.max(0, room.heightCm - 10 - heightCm));
+    : clamp(Number.isFinite(o.elevationCm) ? o.elevationCm : p.elevationCm, minElevation, maxElevation);
   const reach = Math.max(0, len / 2 - 5 - widthCm / 2);
   const alongCm = clamp(Number.isFinite(o.alongCm) ? o.alongCm : 0, -reach, reach);
 
