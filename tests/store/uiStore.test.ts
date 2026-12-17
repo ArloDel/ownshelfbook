@@ -142,3 +142,24 @@ describe('one thing is selected at a time', () => {
     expect(s.getState()).toMatchObject({ selectedShelfId: null, selectedFurnitureId: null });
   });
 });
+
+describe('opening selection', () => {
+  test('selecting an opening clears shelf, slot and furniture', () => {
+    const s = createUiStore();
+    s.getState().selectSlot({ shelfId: 'a', row: 0, col: 0 });
+    s.getState().selectOpening('o1');
+    expect(s.getState()).toMatchObject({ selectedOpeningId: 'o1', selectedShelfId: null, selectedSlot: null, selectedFurnitureId: null });
+    s.getState().selectFurniture('f1');
+    expect(s.getState().selectedOpeningId).toBeNull();
+  });
+
+  test('selecting a shelf or slot clears the opening', () => {
+    const s = createUiStore();
+    s.getState().selectOpening('o1');
+    s.getState().selectShelf('a');
+    expect(s.getState().selectedOpeningId).toBeNull();
+    s.getState().selectOpening('o1');
+    s.getState().selectSlot({ shelfId: 'a', row: 0, col: 0 });
+    expect(s.getState().selectedOpeningId).toBeNull();
+  });
+});

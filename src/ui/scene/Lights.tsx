@@ -1,6 +1,11 @@
+import { useMemo } from 'react';
+import { Object3D } from 'three';
 import { Environment, Lightformer } from '@react-three/drei';
+import { windowLights } from '../../domain/openings';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
+
+const WINDOW_LIGHT_INTENSITY = 30;
 
 /**
  * Warm key light from the window side, a cool soft fill, and a small baked
@@ -10,9 +15,25 @@ import { useUiStore } from '../../store/uiStore';
  */
 export function Lights() {
   const night = useUiStore((s) => s.night);
-  const ceiling = useDataStore((s) => s.room.heightCm) / 100;
+  const room = useDataStore((s) => s.room);
+  const openings = useDataStore((s) => s.openings);
+  const ceiling = room.heightCm / 100;
+  const sun = useMemo(
+    () => windowLights(openings, room).map((l) => {
+      const target = new Object3D();
+      target.position.set(l.target[0] / 100, l.target[1] / 100, l.target[2] / 100);
+      return { position: l.position.map((v) => v / 100) as [number, number, number], target };
+    }),
+    [openings, room],
+  );
   return (
     <>
+      {!night && sun.map((l, i) => (
+        <group key={i}>
+          <primitive object={l.target} />
+          <spotLight position={l.position} target={l.target} color="#ffe2b8" intensity={WINDOW_LIGHT_INTENSITY} angle={0.5} penumbra={0.6} distance={0} decay={2} />
+        </group>
+      ))}
       <hemisphereLight args={night ? ['#8090b8', '#2a2420', 0.12] : ['#fff4e0', '#8a7560', 0.45]} />
       {night && <pointLight position={[0, ceiling - 0.3, 0]} color="#ffcf94" intensity={2.5} decay={2} />}
       <directionalLight

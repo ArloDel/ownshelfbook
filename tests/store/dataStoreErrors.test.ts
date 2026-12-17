@@ -109,3 +109,14 @@ test('a series rename that cannot be saved is undone and reported', async () => 
   await expect(s.getState().renameSeries('Naruto', 'Boruto')).rejects.toThrow();
   expect(s.getState().books.map((b) => b.series)).toEqual(['Naruto', 'Naruto']);
 });
+
+test('a failed opening save puts the openings back', async () => {
+  const s = createDataStore();
+  await s.getState().hydrate();
+  await s.getState().addOpening('pintu');
+  vi.spyOn(repo, 'saveOpenings').mockRejectedValueOnce(new Error('closed'));
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await s.getState().addOpening('jendela');
+  expect(s.getState().openings).toHaveLength(1);
+  expect(s.getState().error).not.toBeNull();
+});

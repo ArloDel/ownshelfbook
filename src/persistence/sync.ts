@@ -47,7 +47,7 @@ interface Store {
   subscribe(fn: (s: DataState, prev: DataState) => void): () => void;
 }
 
-const DATA_KEYS = ['room', 'shelves', 'furniture', 'books', 'covers', 'fronts', 'lastPublished'] as const;
+const DATA_KEYS = ['room', 'shelves', 'furniture', 'openings', 'books', 'covers', 'fronts', 'lastPublished'] as const;
 const PUSH_DELAY_MS = 2000;
 
 /** Keep `store` in step with `cloud` until the returned function is called. */

@@ -1,8 +1,8 @@
-import type { AppData, Book, BookFront, Cover, Furniture, LastPublished, Room, Shelf } from '../domain/types';
+import type { AppData, Book, BookFront, Cover, Furniture, LastPublished, Opening, Room, Shelf } from '../domain/types';
 import { db, DEFAULT_ROOM } from './db';
 
 export async function loadAll(): Promise<AppData> {
-  const [books, shelves, roomRow, covers, lastPublished, fronts, furnitureRow] = await Promise.all([
+  const [books, shelves, roomRow, covers, lastPublished, fronts, furnitureRow, openingsRow] = await Promise.all([
     db.books.toArray(),
     db.shelves.toArray(),
     db.meta.get('room'),
@@ -10,6 +10,7 @@ export async function loadAll(): Promise<AppData> {
     db.lastPublished.toArray(),
     db.fronts.toArray(),
     db.meta.get('furniture'),
+    db.meta.get('openings'),
   ]);
   return {
     room: (roomRow?.value as Room | undefined) ?? DEFAULT_ROOM,
@@ -19,6 +20,7 @@ export async function loadAll(): Promise<AppData> {
     fronts,
     lastPublished,
     furniture: (furnitureRow?.value as Furniture[] | undefined) ?? [],
+    openings: (openingsRow?.value as Opening[] | undefined) ?? [],
   };
 }
 
@@ -44,6 +46,10 @@ export async function saveRoom(room: Room): Promise<void> {
 
 export async function saveFurniture(list: Furniture[]): Promise<void> {
   await db.meta.put({ key: 'furniture', value: list });
+}
+
+export async function saveOpenings(list: Opening[]): Promise<void> {
+  await db.meta.put({ key: 'openings', value: list });
 }
 
 export async function saveCover(cover: Cover): Promise<void> {
@@ -73,14 +79,17 @@ export async function deleteLastPublished(key: string): Promise<void> {
 /** Replace everything; images and last published volumes are replaced only when given. */
 export async function replaceAll(d: AppData): Promise<void> {
   await db.transaction('rw', [db.books, db.shelves, db.meta, db.covers, db.lastPublished, db.fronts], async () => {
-    // meta.clear() would wipe furniture; keep the old list when the import has none (old backups).
+    // meta.clear() would wipe furniture and openings; keep the old lists when the import has none (old backups).
     const kept = d.furniture === undefined ? await db.meta.get('furniture') : undefined;
+    const keptOpenings = d.openings === undefined ? await db.meta.get('openings') : undefined;
     await Promise.all([db.books.clear(), db.shelves.clear(), db.meta.clear()]);
     await db.books.bulkPut(d.books);
     await db.shelves.bulkPut(d.shelves);
     await db.meta.put({ key: 'room', value: d.room });
     if (d.furniture !== undefined) await saveFurniture(d.furniture);
     else if (kept) await db.meta.put(kept);
+    if (d.openings !== undefined) await saveOpenings(d.openings);
+    else if (keptOpenings) await db.meta.put(keptOpenings);
     if (d.covers !== undefined) {
       await db.covers.clear();
       await db.covers.bulkPut(d.covers);

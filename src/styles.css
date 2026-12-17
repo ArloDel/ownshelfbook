@@ -540,6 +540,8 @@
   }
   .room-toolbar {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: var(--space-2);
     padding: var(--space-2);
@@ -572,6 +574,10 @@
   .shelf-panel .row {
     flex-wrap: nowrap;
     gap: var(--space-3);
+  }
+  .shelf-panel .row.wrap,
+  .shelf-panel .panel-actions {
+    flex-wrap: wrap;
   }
   .shelf-panel .with-suffix input {
     width: 4.5rem;

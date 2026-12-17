@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { seriesKey } from '../domain/covers';
 import { createFurniture, sanitizeFurniture } from '../domain/furniture';
+import { createOpening, overlappingOpenings, sanitizeOpening, wallLength } from '../domain/openings';
 import { isLastPublishedVolume, MAX_COVER_CHARS, MAX_LAST_PUBLISHED, parseBackup, toBackup } from '../domain/backup';
 import { createBook, createSeriesBooks, type NewBookInput, type NewSeriesInput } from '../domain/books';
 import {
@@ -28,7 +29,7 @@ import {
   MAX_ROWS_COLS,
   minInnerWidth,
 } from '../domain/shelves';
-import type { AppData, Book, BookFront, Furniture, FurnitureKind, Cover, LastPublished, Layer, Room, Shelf, ShelfModel, SlotRef } from '../domain/types';
+import type { AppData, Book, BookFront, Furniture, FurnitureKind, Opening, OpeningKind, Cover, LastPublished, Layer, Room, Shelf, ShelfModel, SlotRef } from '../domain/types';
 import { DEFAULT_ROOM } from '../persistence/db';
 import * as repo from '../persistence/repo';
 
@@ -39,6 +40,7 @@ export interface DataState {
   room: Room;
   shelves: Shelf[];
   furniture: Furniture[];
+  openings: Opening[];
   books: Book[];
   /** Series spine images by series key (`series ?? title`), as data URLs. */
   covers: Record<string, string>;
@@ -67,6 +69,11 @@ export interface DataState {
   updateFurniture(id: string, patch: Partial<Furniture>): Promise<void>;
   duplicateFurniture(id: string): Promise<string>;
   deleteFurniture(id: string): Promise<void>;
+  /** A new door or window on the back wall, at the first free spot along it. */
+  addOpening(kind: OpeningKind): Promise<string>;
+  updateOpening(id: string, patch: Partial<Opening>): Promise<void>;
+  duplicateOpening(id: string): Promise<string>;
+  deleteOpening(id: string): Promise<void>;
   placeBooks(ids: string[], slot: SlotRef, layer?: Layer): Promise<void>;
   /** Move a placed book to the end of the other layer of its slot. */
   moveToLayer(id: string, layer: Layer): Promise<void>;
@@ -148,7 +155,7 @@ function sanitizeShelf(s: Shelf, room: Room): Shelf {
 /** Make imported data safe: unique ids, sane sizes, placements only into slots that exist. */
 function normaliseImport(d: AppData): AppData {
   const dupe = (ids: string[]) => ids.find((id, i) => ids.indexOf(id) !== i);
-  if (dupe(d.books.map((b) => b.id)) || dupe(d.shelves.map((s) => s.id)) || dupe((d.furniture ?? []).map((f) => f.id))) {
+  if (dupe(d.books.map((b) => b.id)) || dupe(d.shelves.map((s) => s.id)) || dupe((d.furniture ?? []).map((f) => f.id)) || dupe((d.openings ?? []).map((o) => o.id))) {
     throw new Error('File cadangan tidak valid: ada id ganda');
   }
   const room = clampRoom(d.room);
@@ -180,6 +187,7 @@ function normaliseImport(d: AppData): AppData {
     fronts,
     lastPublished: d.lastPublished,
     ...(d.furniture ? { furniture: d.furniture.map((f) => sanitizeFurniture(f, room)) } : {}),
+    ...(d.openings ? { openings: d.openings.map((o) => sanitizeOpening(o, room)) } : {}),
   };
 }
 
@@ -203,17 +211,17 @@ export const createDataStore = () =>
      * a change on screen that is not on disk.
      */
     async function commit(
-      next: Partial<Pick<DataState, 'books' | 'shelves' | 'furniture' | 'room' | 'covers' | 'fronts' | 'lastPublished'>>,
+      next: Partial<Pick<DataState, 'books' | 'shelves' | 'furniture' | 'openings' | 'room' | 'covers' | 'fronts' | 'lastPublished'>>,
       write: () => Promise<void>,
     ): Promise<boolean> {
-      const { books, shelves, furniture, room, covers, fronts, lastPublished } = get();
+      const { books, shelves, furniture, openings, room, covers, fronts, lastPublished } = get();
       set(next);
       try {
         await repo.transact(write);
         return true;
       } catch (err) {
         console.error(err);
-        set({ books, shelves, furniture, room, covers, fronts, lastPublished, error: SAVE_ERROR });
+        set({ books, shelves, furniture, openings, room, covers, fronts, lastPublished, error: SAVE_ERROR });
         return false;
       }
     }
@@ -242,6 +250,14 @@ export const createDataStore = () =>
 
     const saveFurniture = (next: Furniture[]) => commit({ furniture: next }, () => repo.saveFurniture(next));
 
+    function openingById(id: string) {
+      const o = get().openings.find((x) => x.id === id);
+      if (!o) throw new Error('Bukaan tidak ditemukan');
+      return o;
+    }
+
+    const saveOpenings = (next: Opening[]) => commit({ openings: next }, () => repo.saveOpenings(next));
+
     const replaceShelf = (shelf: Shelf) => get().shelves.map((s) => (s.id === shelf.id ? shelf : s));
 
     return {
@@ -249,6 +265,7 @@ export const createDataStore = () =>
       room: DEFAULT_ROOM,
       shelves: [],
       furniture: [],
+      openings: [],
       books: [],
       covers: {},
       fronts: {},
@@ -406,6 +423,40 @@ export const createDataStore = () =>
         await saveFurniture(get().furniture.filter((f) => f.id !== id));
       },
 
+      async addOpening(kind) {
+        const { room, openings } = get();
+        const base = sanitizeOpening(createOpening(kind), room);
+        const reach = Math.max(0, wallLength(room, base.wall) / 2 - 5 - base.widthCm / 2);
+        let o = base;
+        search: for (let step = 0; step <= reach; step += 5) {
+          for (const along of step === 0 ? [0] : [step, -step]) {
+            const c = { ...base, alongCm: along };
+            if (!overlappingOpenings([...openings, c]).has(c.id)) {
+              o = c;
+              break search;
+            }
+          }
+        }
+        await saveOpenings([...openings, o]);
+        return o.id;
+      },
+
+      async updateOpening(id, patch) {
+        const o = sanitizeOpening({ ...openingById(id), ...patch, id }, get().room);
+        await saveOpenings(get().openings.map((x) => (x.id === id ? o : x)));
+      },
+
+      async duplicateOpening(id) {
+        const src = openingById(id);
+        const copy = sanitizeOpening({ ...src, id: crypto.randomUUID(), alongCm: src.alongCm + 20 }, get().room);
+        await saveOpenings([...get().openings, copy]);
+        return copy.id;
+      },
+
+      async deleteOpening(id) {
+        await saveOpenings(get().openings.filter((o) => o.id !== id));
+      },
+
       async placeBooks(ids, slot, layer = 'depan') {
         await commitBooks(placeBooksDomain(get().books, ids, slot, layer));
       },
@@ -446,10 +497,12 @@ export const createDataStore = () =>
         const r = clampRoom(room);
         const shelves = get().shelves.map((s) => clampShelfToRoom(s, r));
         const furniture = get().furniture.map((f) => sanitizeFurniture(f, r));
-        await commit({ room: r, shelves, furniture }, async () => {
+        const openings = get().openings.map((o) => sanitizeOpening(o, r));
+        await commit({ room: r, shelves, furniture, openings }, async () => {
           await repo.saveRoom(r);
           await repo.saveShelves(shelves);
           await repo.saveFurniture(furniture);
+          await repo.saveOpenings(openings);
         });
       },
 
@@ -468,11 +521,12 @@ export const createDataStore = () =>
       },
 
       exportData() {
-        const { room, shelves, furniture, books, covers, fronts, lastPublished } = get();
+        const { room, shelves, furniture, openings, books, covers, fronts, lastPublished } = get();
         return toBackup({
           room,
           shelves,
           furniture,
+          openings,
           books,
           covers: Object.entries(covers).map(([key, image]) => ({ key, image })),
           fronts: Object.entries(fronts).map(([bookId, image]) => ({ bookId, image })),

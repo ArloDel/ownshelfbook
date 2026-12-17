@@ -1,6 +1,7 @@
 import type { Cloud, CloudRow } from '../../src/persistence/cloud';
 import { db } from '../../src/persistence/db';
 import { forgetSync, startSync, useSyncStatus } from '../../src/persistence/sync';
+import { createOpening } from '../../src/domain/openings';
 import { createDataStore } from '../../src/store/dataStore';
 
 function fakeCloud(row: CloudRow | null = null) {
@@ -109,5 +110,18 @@ test('a furniture change is pushed 2 seconds later, once', async () => {
   await vi.advanceTimersByTimeAsync(200);
   expect(pushed).toHaveLength(2);
   expect(JSON.parse(pushed[1]).furniture).toHaveLength(1);
+  stop();
+});
+
+test('an openings change is pushed 2 seconds later', async () => {
+  const s = await loadedStore();
+  const { cloud, pushed } = fakeCloud();
+  const stop = await startSync(s, cloud);
+  const o = createOpening('pintu');
+  s.setState({ openings: [o] });
+  expect(useSyncStatus.getState().status).toBe('saving');
+  await vi.advanceTimersByTimeAsync(2100);
+  expect(pushed).toHaveLength(2);
+  expect(JSON.parse(pushed[1]).openings.map((x: { id: string }) => x.id)).toEqual([o.id]);
   stop();
 });

@@ -4,11 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plane, Vector3 } from 'three';
 import { clampShelfToRoom, overlappingIds, snapPosition } from '../../domain/shelves';
 import { blocksWalk, sanitizeFurniture } from '../../domain/furniture';
-import type { Furniture, Shelf } from '../../domain/types';
+import { alongFromFloor, blockedByDoors, overlappingOpenings, sanitizeOpening } from '../../domain/openings';
+import type { Furniture, Opening, Shelf } from '../../domain/types';
 import { useDataStore } from '../../store/dataStore';
 import { useUiStore } from '../../store/uiStore';
 import { BooksMesh } from './BooksMesh';
 import { FurnitureMesh } from './FurnitureMesh';
+import { OpeningMesh } from './OpeningMesh';
 import { CameraFocus } from './CameraFocus';
 import { ShelfSpots } from './ShelfSpots';
 import { ExploreControls } from './ExploreControls';
@@ -26,17 +28,22 @@ const NIGHT_BACKGROUND = '#14161d';
 const background = (night: boolean) => (night ? NIGHT_BACKGROUND : BACKGROUND);
 const TINT_OVERLAP = '#d0392b';
 
-interface Drag {
-  kind: 'shelf' | 'furniture';
-  id: string;
-  offset: { x: number; z: number };
-}
+type Drag =
+  | { kind: 'shelf' | 'furniture'; id: string; offset: { x: number; z: number } }
+  /** An opening only slides along its wall: `offset` is in cm along it. */
+  | { kind: 'opening'; id: string; offset: number };
+
+type Preview = { kind: 'shelf' | 'furniture'; id: string; x: number; z: number } | { kind: 'opening'; id: string; along: number };
+
+const snap5 = (v: number) => Math.round(v / 5) * 5;
 
 function SceneContent() {
   const room = useDataStore((s) => s.room);
   const shelves = useDataStore((s) => s.shelves);
   const furniture = useDataStore((s) => s.furniture);
+  const openings = useDataStore((s) => s.openings);
   const updateFurniture = useDataStore((s) => s.updateFurniture);
+  const updateOpening = useDataStore((s) => s.updateOpening);
   const books = useDataStore((s) => s.books);
   const covers = useDataStore((s) => s.covers);
   const fronts = useDataStore((s) => s.fronts);
@@ -46,6 +53,8 @@ function SceneContent() {
   const selectShelf = useUiStore((s) => s.selectShelf);
   const selectedFurnitureId = useUiStore((s) => s.selectedFurnitureId);
   const selectFurniture = useUiStore((s) => s.selectFurniture);
+  const selectedOpeningId = useUiStore((s) => s.selectedOpeningId);
+  const selectOpening = useUiStore((s) => s.selectOpening);
   const highlightId = useUiStore((s) => s.highlightBookId);
   const selectedSlot = useUiStore((s) => s.selectedSlot);
   const selectSlot = useUiStore((s) => s.selectSlot);
@@ -60,7 +69,7 @@ function SceneContent() {
   const controls = useThree((s) => s.controls) as unknown as { enabled: boolean } | null;
   const { raycaster, pointer, camera } = useThree();
   const drag = useRef<Drag | null>(null);
-  const [preview, setPreview] = useState<{ kind: 'shelf' | 'furniture'; id: string; x: number; z: number } | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const hit = useMemo(() => new Vector3(), []);
   const previewRef = useRef(preview);
   previewRef.current = preview;
@@ -73,7 +82,14 @@ function SceneContent() {
     () => (preview?.kind === 'furniture' ? furniture.map((f) => (f.id === preview.id ? { ...f, position: { x: preview.x, z: preview.z } } : f)) : furniture),
     [furniture, preview],
   );
+  const shownOpenings: Opening[] = useMemo(
+    () => (preview?.kind === 'opening' ? openings.map((o) => (o.id === preview.id ? { ...o, alongCm: preview.along } : o)) : openings),
+    [openings, preview],
+  );
   const overlaps = useMemo(() => overlappingIds(shown), [shown]);
+  const openingOverlaps = useMemo(() => overlappingOpenings(shownOpenings), [shownOpenings]);
+  const blocked = useMemo(() => blockedByDoors([...shown, ...shownFurniture], shownOpenings, room), [shown, shownFurniture, shownOpenings, room]);
+  const arranging = mode === 'tata' && !exploring;
 
   const floorPointCm = () => {
     raycaster.setFromCamera(pointer, camera);
@@ -84,11 +100,18 @@ function SceneContent() {
     const d = drag.current;
     if (!d) return;
     const p = floorPointCm();
+    if (d.kind === 'opening') {
+      const o = openings.find((x) => x.id === d.id);
+      if (!p || !o) return;
+      const along = sanitizeOpening({ ...o, alongCm: snap5(alongFromFloor(o.wall, p) + d.offset) }, room).alongCm;
+      if (preview?.kind !== 'opening' || preview.along !== along) setPreview({ kind: 'opening', id: d.id, along });
+      return;
+    }
     const item = d.kind === 'shelf' ? shelves.find((s) => s.id === d.id) : furniture.find((f) => f.id === d.id);
     if (!p || !item) return;
     const moved = { ...item, position: snapPosition({ x: p.x + d.offset.x, z: p.z + d.offset.z }) };
     const pos = d.kind === 'shelf' ? clampShelfToRoom(moved as Shelf, room).position : sanitizeFurniture(moved as Furniture, room).position;
-    if (!preview || preview.x !== pos.x || preview.z !== pos.z) setPreview({ kind: d.kind, id: d.id, ...pos });
+    if (preview?.kind !== d.kind || preview.x !== pos.x || preview.z !== pos.z) setPreview({ kind: d.kind, id: d.id, ...pos });
   });
 
   useEffect(() => {
@@ -99,14 +122,15 @@ function SceneContent() {
       if (controls) controls.enabled = true;
       document.body.style.cursor = '';
       const p = previewRef.current;
-      if (p) {
+      if (p?.kind === 'opening') void updateOpening(p.id, { alongCm: p.along }).then(() => setPreview(null));
+      else if (p) {
         const save = p.kind === 'shelf' ? updateShelf : updateFurniture;
         void save(p.id, { position: { x: p.x, z: p.z } }).then(() => setPreview(null));
       }
     };
     window.addEventListener('pointerup', up);
     return () => window.removeEventListener('pointerup', up);
-  }, [controls, updateShelf, updateFurniture]);
+  }, [controls, updateShelf, updateFurniture, updateOpening]);
 
   const onShelfDown = (shelf: Shelf) => (e: ThreeEvent<PointerEvent>) => {
     if (exploring) {
@@ -141,6 +165,18 @@ function SceneContent() {
     document.body.style.cursor = 'grabbing';
   };
 
+  const onOpeningDown = (o: Opening) => (e: ThreeEvent<PointerEvent>) => {
+    // Outside Tata (or while exploring) the event is not stopped, so slot clicks and click-to-walk still work.
+    if (!arranging || e.button !== 0) return;
+    e.stopPropagation();
+    selectOpening(o.id);
+    const p = floorPointCm();
+    if (!p) return;
+    drag.current = { kind: 'opening', id: o.id, offset: o.alongCm - alongFromFloor(o.wall, p) };
+    if (controls) controls.enabled = false;
+    document.body.style.cursor = 'grabbing';
+  };
+
   // A rug (or other thing you can walk over) must not swallow a click-to-walk on the floor under it.
   const onFurnitureClick = (item: Furniture) => (e: ThreeEvent<MouseEvent>) => {
     if (!exploring || blocksWalk(item) || !hitFirst(e) || !isClick(e)) return;
@@ -153,12 +189,12 @@ function SceneContent() {
       <Lights />
       <ShelfSpots shelves={shown} books={books} />
       <group scale={0.01}>
-        <RoomMesh room={room} showGrid={mode === 'tata' && !exploring} closed={exploring} onFloorClick={(p) => (exploring ? walkTo(p) : mode === 'tata' && selectShelf(null))} />
+        <RoomMesh room={room} openings={shownOpenings} showGrid={arranging} closed={exploring} onFloorClick={(p) => (exploring ? walkTo(p) : mode === 'tata' && selectShelf(null))} />
         {shown.map((s) => (
           <ShelfMesh
             key={s.id}
             shelf={s}
-            tint={mode !== 'tata' || exploring ? null : overlaps.has(s.id) ? TINT_OVERLAP : s.id === selectedShelfId ? TINT_SELECTED : null}
+            tint={!arranging ? null : overlaps.has(s.id) || blocked.has(s.id) ? TINT_OVERLAP : s.id === selectedShelfId ? TINT_SELECTED : null}
             onPointerDown={onShelfDown(s)}
           >
             {mode === 'isi' && !exploring && <SlotHits shelf={s} books={books} selected={selectedSlot} onSelect={selectSlot} />}
@@ -168,9 +204,21 @@ function SceneContent() {
           <FurnitureMesh
             key={f.id}
             item={f}
-            tint={mode === 'tata' && !exploring && f.id === selectedFurnitureId ? TINT_SELECTED : null}
+            tint={!arranging ? null : blocked.has(f.id) ? TINT_OVERLAP : f.id === selectedFurnitureId ? TINT_SELECTED : null}
             onPointerDown={onFurnitureDown(f)}
             onClick={onFurnitureClick(f)}
+          />
+        ))}
+        {shownOpenings.map((o) => (
+          <OpeningMesh
+            key={o.id}
+            opening={o}
+            room={room}
+            // A body shows with its wall: back and left always, front and right only while exploring.
+            showBody={exploring || o.wall === 'back' || o.wall === 'left'}
+            showMark={arranging}
+            tint={!arranging ? null : openingOverlaps.has(o.id) ? TINT_OVERLAP : o.id === selectedOpeningId ? TINT_SELECTED : null}
+            onPointerDown={arranging ? onOpeningDown(o) : undefined}
           />
         ))}
         <BooksMesh books={books} shelves={shown} highlightId={highlightId} covers={covers} fronts={fronts} pickable={exploring} />

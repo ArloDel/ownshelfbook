@@ -1,5 +1,9 @@
+import { useMemo } from 'react';
+import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
-import type { Room } from '../../domain/types';
+import type { Opening, Room } from '../../domain/types';
+import { wallLength, wallOpenings } from '../../domain/openings';
+import { baseboardSpans, isNotch, wallOutline } from './wallShape';
 import { useUiStore } from '../../store/uiStore';
 import { hitFirst, isClick } from './clicks';
 
@@ -35,39 +39,81 @@ export function roomWalls(room: Room, closed: boolean): WallBox[] {
   ];
 }
 
-/** A baseboard runs along the foot of each side wall, just inside the room. */
-function baseboard(room: Room, wall: WallBox['key']): { position: [number, number, number]; size: [number, number, number] } | null {
-  const { widthCm: w, depthCm: d } = room;
-  const y = BASEBOARD.height / 2;
+type WallSide = 'back' | 'left' | 'front' | 'right';
+const SKY_GAP = 30;
+const EXTRUDE = { depth: WALL, bevelEnabled: false };
+/** Local extrude frame (u, v, t) → room: where each wall sits, and its sky plane (position, rotation y). */
+type V3 = [number, number, number];
+const PLACE: Record<WallSide, (w: number, d: number) => { pos: V3; rot: number; sky: V3; skyRot: number }> = {
+  back: (_w: number, d: number) => ({ pos: [0, 0, -d / 2 - WALL], rot: 0, sky: [0, 0, -d / 2 - WALL - SKY_GAP], skyRot: 0 }),
+  front: (_w: number, d: number) => ({ pos: [0, 0, d / 2], rot: 0, sky: [0, 0, d / 2 + WALL + SKY_GAP], skyRot: Math.PI }),
+  left: (w: number, _d: number) => ({ pos: [-w / 2, 0, 0], rot: -Math.PI / 2, sky: [-w / 2 - WALL - SKY_GAP, 0, 0], skyRot: Math.PI / 2 }),
+  right: (w: number, _d: number) => ({ pos: [w / 2 + WALL, 0, 0], rot: -Math.PI / 2, sky: [w / 2 + WALL + SKY_GAP, 0, 0], skyRot: -Math.PI / 2 }),
+};
+
+/** One side wall: an extruded outline with door notches and window holes, its baseboard, and sky behind any hole. */
+function Wall({ room, side, color, openings, night }: { room: Room; side: WallSide; color: string; openings: Opening[]; night: boolean }) {
+  const { widthCm: w, depthCm: d, heightCm: h } = room;
+  const len = wallLength(room, side);
+  const holes = useMemo(() => wallOpenings(room, side, openings), [room, side, openings]);
+  const shape = useMemo(() => {
+    const s = new THREE.Shape(wallOutline(len, h, side === 'back' || side === 'front' ? WALL : 0, holes).map(([u, v]) => new THREE.Vector2(u, v)));
+    for (const o of holes) {
+      if (isNotch(o)) continue;
+      const p = new THREE.Path();
+      if (o.round) p.absarc((o.a0 + o.a1) / 2, (o.y0 + o.y1) / 2, (o.a1 - o.a0) / 2, 0, Math.PI * 2, true);
+      else p.setFromPoints([new THREE.Vector2(o.a0, o.y0), new THREE.Vector2(o.a1, o.y0), new THREE.Vector2(o.a1, o.y1), new THREE.Vector2(o.a0, o.y1)]);
+      s.holes.push(p);
+    }
+    return s;
+  }, [len, h, side, holes]);
+  const place = PLACE[side](w, d);
   const t = BASEBOARD.thickness;
-  switch (wall) {
-    case 'back':
-      return { position: [0, y, -d / 2 + t / 2], size: [w, BASEBOARD.height, t] };
-    case 'front':
-      return { position: [0, y, d / 2 - t / 2], size: [w, BASEBOARD.height, t] };
-    case 'left':
-      return { position: [-w / 2 + t / 2, y, 0], size: [t, BASEBOARD.height, d] };
-    case 'right':
-      return { position: [w / 2 - t / 2, y, 0], size: [t, BASEBOARD.height, d] };
-    default:
-      return null;
-  }
+  const alongX = side === 'back' || side === 'front';
+  const inner = alongX ? (side === 'back' ? -d / 2 + t / 2 : d / 2 - t / 2) : side === 'left' ? -w / 2 + t / 2 : w / 2 - t / 2;
+  return (
+    <>
+      <mesh position={place.pos} rotation-y={place.rot} receiveShadow>
+        <extrudeGeometry args={[shape, EXTRUDE]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+      {baseboardSpans(len, holes).map(([a0, a1]) => (
+        <mesh
+          key={a0}
+          position={alongX ? [(a0 + a1) / 2, BASEBOARD.height / 2, inner] : [inner, BASEBOARD.height / 2, (a0 + a1) / 2]}
+          receiveShadow
+        >
+          <boxGeometry args={alongX ? [a1 - a0, BASEBOARD.height, t] : [t, BASEBOARD.height, a1 - a0]} />
+          <meshStandardMaterial color={BASEBOARD.color} />
+        </mesh>
+      ))}
+      {holes.length > 0 && (
+        <mesh position={[place.sky[0], h / 2, place.sky[2]]} rotation-y={place.skyRot} raycast={() => null}>
+          <planeGeometry args={[len + 400, h + 200]} />
+          <meshBasicMaterial color={night ? '#141a2b' : '#bcd9f2'} side={THREE.DoubleSide} />
+        </mesh>
+      )}
+    </>
+  );
 }
 
 /** Floor plus walls, in cm. Origin = floor center. `onFloorClick` gets the clicked floor point in cm. */
 export function RoomMesh({
   room,
+  openings,
   showGrid = true,
   closed = false,
   onFloorClick,
 }: {
   room: Room;
+  openings: Opening[];
   showGrid?: boolean;
   closed?: boolean;
   onFloorClick?(point: { x: number; z: number }): void;
 }) {
   const { widthCm: w, depthCm: d } = room;
   const walls = roomWalls(room, closed);
+  const night = useUiStore((s) => s.night);
   const grid = useUiStore((s) => (s.night ? GRID_NIGHT : GRID_DAY));
   return (
     <group>
@@ -86,23 +132,16 @@ export function RoomMesh({
         <meshStandardMaterial color="#cdb594" roughness={0.75} />
       </mesh>
       {showGrid && <gridHelper args={[Math.max(w, d), Math.round(Math.max(w, d) / 50), ...grid]} position-y={0.05} />}
-      {walls.map((wall) => (
-        <mesh key={wall.key} position={wall.position} receiveShadow>
-          <boxGeometry args={wall.size} />
-          <meshStandardMaterial color={wall.color} />
-        </mesh>
-      ))}
-      {walls.map((wall) => {
-        const b = baseboard(room, wall.key);
-        return (
-          b && (
-            <mesh key={`base-${wall.key}`} position={b.position} receiveShadow>
-              <boxGeometry args={b.size} />
-              <meshStandardMaterial color={BASEBOARD.color} />
-            </mesh>
-          )
-        );
-      })}
+      {walls.map((wall) =>
+        wall.key === 'ceiling' ? (
+          <mesh key={wall.key} position={wall.position} receiveShadow>
+            <boxGeometry args={wall.size} />
+            <meshStandardMaterial color={wall.color} />
+          </mesh>
+        ) : (
+          <Wall key={wall.key} room={room} side={wall.key} color={wall.color} openings={openings} night={night} />
+        ),
+      )}
     </group>
   );
 }

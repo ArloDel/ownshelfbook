@@ -99,6 +99,25 @@ export interface Furniture {
   color: string;
 }
 
+export type WallSide = 'back' | 'left' | 'front' | 'right';
+export type OpeningKind = 'pintu' | 'pintu-ganda' | 'pintu-geser' | 'jendela' | 'jendela-lebar' | 'jendela-bulat';
+export interface Opening {
+  id: string;
+  kind: OpeningKind;
+  wall: WallSide;
+  /** Centre along the wall, in room cm: x for back/front, z for left/right. */
+  alongCm: number;
+  widthCm: number;
+  heightCm: number;
+  /** Bottom edge above the floor. Always 0 for doors. */
+  elevationCm: number;
+  /** Frame colour, #rrggbb. */
+  color: string;
+  /** Doors with hinges only (pintu, pintu-ganda): hinge side and swing, as seen from inside the room facing the wall. */
+  hinge?: 'left' | 'right';
+  swing?: 'in' | 'out';
+}
+
 export interface AppData {
   room: Room;
   shelves: Shelf[];
@@ -111,4 +130,6 @@ export interface AppData {
   lastPublished?: LastPublished[];
   /** Missing when a backup carries none: the ones already saved stay. */
   furniture?: Furniture[];
+  /** Missing when a backup carries none: the ones already saved stay. */
+  openings?: Opening[];
 }
