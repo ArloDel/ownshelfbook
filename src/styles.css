@@ -575,6 +575,10 @@
     flex-wrap: nowrap;
     gap: var(--space-3);
   }
+  .shelf-panel .row.wrap,
+  .shelf-panel .panel-actions {
+    flex-wrap: wrap;
+  }
   .shelf-panel .with-suffix input {
     width: 4.5rem;
   }

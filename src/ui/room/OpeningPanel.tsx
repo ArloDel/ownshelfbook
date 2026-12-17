@@ -34,7 +34,7 @@ export function OpeningPanel() {
       </p>
 
       <h4>Letak</h4>
-      <div className="row">
+      <div className="row wrap">
         <label className="field">
           <span>Dinding</span>
           <NativeSelect aria-label="Dinding" value={o.wall} onChange={(e) => set({ wall: e.target.value as WallSide })}>
@@ -65,7 +65,7 @@ export function OpeningPanel() {
         </div>
       )}
 
-      <div className="row">
+      <div className="row wrap">
         {hasHinge(o.kind) && (
           <label className="field">
             <span>Engsel</span>
