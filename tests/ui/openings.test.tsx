@@ -18,12 +18,14 @@ async function panelFor(kind: OpeningKind) {
 
 test('add opening menu lists 6 kinds, adds the chosen one and selects it', async () => {
   const user = userEvent.setup();
+  useUiStore.getState().setMode('isi');
   render(<AddOpeningMenu />);
   await user.click(screen.getByRole('button', { name: 'Tambah pintu/jendela' }));
   expect(screen.getAllByRole('menuitem')).toHaveLength(6);
   await user.click(screen.getByRole('menuitem', { name: 'Pintu ganda' }));
   const [o] = useDataStore.getState().openings;
   expect(o.kind).toBe('pintu-ganda');
+  expect(useUiStore.getState().mode).toBe('tata');
   await waitFor(() => expect(useUiStore.getState().selectedOpeningId).toBe(o.id));
 });
 
