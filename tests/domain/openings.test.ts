@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  alongFromFloor, blockedByDoors, createOpening, doorZone, OPENING_PRESETS, openingFloorMark, overlappingOpenings, sanitizeOpening, wallOpenings,
+  alongFromFloor, blockedByDoors, createOpening, doorZone, OPENING_PRESETS, openingFloorMark, overlappingOpenings, sanitizeOpening, wallOpenings, windowLights,
 } from '../../src/domain/openings';
 import { createFurniture, footprintSize } from '../../src/domain/furniture';
 import { createShelf, rectsOverlap } from '../../src/domain/shelves';
@@ -206,5 +206,28 @@ describe('openingFloorMark', () => {
 
   it('turns with a side wall', () => {
     expect(openingFloorMark(make({ wall: 'right', alongCm: 50 }), room)).toEqual({ position: [246, 0.1, 50], size: [8, 90] });
+  });
+});
+
+describe('windowLights', () => {
+  it('puts a light outside the wall, aimed at the floor inside', () => {
+    expect(windowLights([make({ kind: 'jendela', wall: 'back', alongCm: 0 })], room)).toEqual([
+      { position: [0, 310, -350], target: [0, 0, -100] },
+    ]);
+  });
+
+  it('turns with a side wall', () => {
+    expect(windowLights([make({ kind: 'jendela', wall: 'right', alongCm: 40 })], room)).toEqual([
+      { position: [400, 310, 40], target: [150, 0, 40] },
+    ]);
+  });
+
+  it('keeps at most 4 windows', () => {
+    const six = Array.from({ length: 6 }, () => make({ kind: 'jendela' }));
+    expect(windowLights(six, room)).toHaveLength(4);
+  });
+
+  it('ignores doors', () => {
+    expect(windowLights([make({ kind: 'pintu' }), make({ kind: 'jendela-bulat' })], room)).toHaveLength(1);
   });
 });
