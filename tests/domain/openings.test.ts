@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  alongFromFloor, blockedByDoors, createOpening, doorZone, OPENING_PRESETS, overlappingOpenings, sanitizeOpening, wallOpenings,
+  alongFromFloor, blockedByDoors, createOpening, doorZone, OPENING_PRESETS, openingFloorMark, overlappingOpenings, sanitizeOpening, wallOpenings,
 } from '../../src/domain/openings';
 import { createFurniture, footprintSize } from '../../src/domain/furniture';
 import { createShelf, rectsOverlap } from '../../src/domain/shelves';
@@ -196,5 +196,15 @@ describe('blockedByDoors', () => {
   it('leaves furniture outside the zone alone', () => {
     const f = createFurniture('meja', { x: 150, z: 0 });
     expect(blockedByDoors([f], [door], room).size).toBe(0);
+  });
+});
+
+describe('openingFloorMark', () => {
+  it('lies along the foot of the back wall, inside the room', () => {
+    expect(openingFloorMark(make({ wall: 'back', alongCm: 50 }), room)).toEqual({ position: [50, 0.1, -196], size: [90, 8] });
+  });
+
+  it('turns with a side wall', () => {
+    expect(openingFloorMark(make({ wall: 'right', alongCm: 50 }), room)).toEqual({ position: [246, 0.1, 50], size: [8, 90] });
   });
 });
