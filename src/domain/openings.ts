@@ -171,3 +171,27 @@ export function openingFloorMark(o: Opening, room: Room): { position: [number, n
     case 'right': return { position: [room.widthCm / 2 - inset, y, o.alongCm], size: [MARK_DEPTH_CM, o.widthCm] };
   }
 }
+
+const LIGHT_OUT_CM = 150;
+const LIGHT_UP_CM = 100;
+const LIGHT_IN_CM = 100;
+const MAX_WINDOW_LIGHTS = 4;
+
+/** Daylight spots, in room cm: one per window (first 4), outside the wall, aimed at the floor just inside. */
+export function windowLights(list: Opening[], room: Room): { position: [number, number, number]; target: [number, number, number] }[] {
+  return list
+    .filter((o) => !isDoor(o.kind))
+    .slice(0, MAX_WINDOW_LIGHTS)
+    .map((o) => {
+      const y = o.elevationCm + o.heightCm + LIGHT_UP_CM;
+      const hw = room.widthCm / 2;
+      const hd = room.depthCm / 2;
+      const a = o.alongCm;
+      switch (o.wall) {
+        case 'back': return { position: [a, y, -hd - LIGHT_OUT_CM], target: [a, 0, -hd + LIGHT_IN_CM] };
+        case 'front': return { position: [a, y, hd + LIGHT_OUT_CM], target: [a, 0, hd - LIGHT_IN_CM] };
+        case 'left': return { position: [-hw - LIGHT_OUT_CM, y, a], target: [-hw + LIGHT_IN_CM, 0, a] };
+        case 'right': return { position: [hw + LIGHT_OUT_CM, y, a], target: [hw - LIGHT_IN_CM, 0, a] };
+      }
+    });
+}
