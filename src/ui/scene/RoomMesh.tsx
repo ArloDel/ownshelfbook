@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { Opening, Room } from '../../domain/types';
 import { wallLength, wallOpenings } from '../../domain/openings';
-import { baseboardSpans, wallOutline } from './wallShape';
+import { baseboardSpans, isNotch, wallOutline } from './wallShape';
 import { useUiStore } from '../../store/uiStore';
 import { hitFirst, isClick } from './clicks';
 
@@ -43,12 +43,13 @@ type WallSide = 'back' | 'left' | 'front' | 'right';
 const SKY_GAP = 30;
 const EXTRUDE = { depth: WALL, bevelEnabled: false };
 /** Local extrude frame (u, v, t) → room: where each wall sits, and its sky plane (position, rotation y). */
-const PLACE = {
+type V3 = [number, number, number];
+const PLACE: Record<WallSide, (w: number, d: number) => { pos: V3; rot: number; sky: V3; skyRot: number }> = {
   back: (_w: number, d: number) => ({ pos: [0, 0, -d / 2 - WALL], rot: 0, sky: [0, 0, -d / 2 - WALL - SKY_GAP], skyRot: 0 }),
   front: (_w: number, d: number) => ({ pos: [0, 0, d / 2], rot: 0, sky: [0, 0, d / 2 + WALL + SKY_GAP], skyRot: Math.PI }),
   left: (w: number, _d: number) => ({ pos: [-w / 2, 0, 0], rot: -Math.PI / 2, sky: [-w / 2 - WALL - SKY_GAP, 0, 0], skyRot: Math.PI / 2 }),
   right: (w: number, _d: number) => ({ pos: [w / 2 + WALL, 0, 0], rot: -Math.PI / 2, sky: [w / 2 + WALL + SKY_GAP, 0, 0], skyRot: -Math.PI / 2 }),
-} as const;
+};
 
 /** One side wall: an extruded outline with door notches and window holes, its baseboard, and sky behind any hole. */
 function Wall({ room, side, color, openings, night }: { room: Room; side: WallSide; color: string; openings: Opening[]; night: boolean }) {
@@ -58,7 +59,7 @@ function Wall({ room, side, color, openings, night }: { room: Room; side: WallSi
   const shape = useMemo(() => {
     const s = new THREE.Shape(wallOutline(len, h, side === 'back' || side === 'front' ? WALL : 0, holes).map(([u, v]) => new THREE.Vector2(u, v)));
     for (const o of holes) {
-      if (o.door) continue;
+      if (isNotch(o)) continue;
       const p = new THREE.Path();
       if (o.round) p.absarc((o.a0 + o.a1) / 2, (o.y0 + o.y1) / 2, (o.a1 - o.a0) / 2, 0, Math.PI * 2, true);
       else p.setFromPoints([new THREE.Vector2(o.a0, o.y0), new THREE.Vector2(o.a1, o.y0), new THREE.Vector2(o.a1, o.y1), new THREE.Vector2(o.a0, o.y1)]);
@@ -72,7 +73,7 @@ function Wall({ room, side, color, openings, night }: { room: Room; side: WallSi
   const inner = alongX ? (side === 'back' ? -d / 2 + t / 2 : d / 2 - t / 2) : side === 'left' ? -w / 2 + t / 2 : w / 2 - t / 2;
   return (
     <>
-      <mesh position={place.pos as unknown as [number, number, number]} rotation-y={place.rot} receiveShadow>
+      <mesh position={place.pos} rotation-y={place.rot} receiveShadow>
         <extrudeGeometry args={[shape, EXTRUDE]} />
         <meshStandardMaterial color={color} />
       </mesh>

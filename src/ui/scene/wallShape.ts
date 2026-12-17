@@ -1,6 +1,9 @@
 import type { Hole } from '../../domain/openings';
 
-const byStart = (holes: Hole[]) => holes.filter((h) => h.door).sort((a, b) => a.a0 - b.a0);
+/** Holes that reach the floor (doors, or a window at elevation 0) cut a notch in the outline. */
+export const isNotch = (h: Hole): boolean => h.door || h.y0 <= 0;
+
+const byStart = (holes: Hole[]) => holes.filter(isNotch).sort((a, b) => a.a0 - b.a0);
 
 /** Outer contour of a wall, counter-clockwise (u = along the wall in cm, v = height). Doors notch the floor edge. */
 export function wallOutline(length: number, height: number, ext: number, holes: Hole[]): [number, number][] {

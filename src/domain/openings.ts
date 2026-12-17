@@ -113,7 +113,9 @@ export function wallOpenings(room: Room, wall: WallSide, list: Opening[]): Hole[
   for (const o of list) {
     if (o.wall !== wall) continue;
     const r = openingRect(o);
-    if (r.a0 < -half || r.a1 > half || r.y1 > room.heightCm) continue;
+    if (r.a0 < -half || r.a1 > half || r.y1 >= room.heightCm) continue;
+    // Side walls have no overhang: a hole above the floor must stay strictly inside the edges.
+    if ((wall === 'left' || wall === 'right') && r.y0 > 0 && (r.a0 <= -half || r.a1 >= half)) continue;
     if (kept.some((k) => rectsTooClose(k, r))) continue;
     kept.push({ id: o.id, round: o.kind === 'jendela-bulat', door: isDoor(o.kind), ...r });
   }
