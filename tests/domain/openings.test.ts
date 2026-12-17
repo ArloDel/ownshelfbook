@@ -67,6 +67,11 @@ describe('sanitizeOpening', () => {
     const big = sanitizeOpening(make({ kind: 'jendela-bulat', widthCm: 400 }), room);
     expect([big.widthCm, big.heightCm]).toEqual([250, 250]);
   });
+  it('lifts a round window at least 10 cm off the floor, so it never notches the wall', () => {
+    expect(sanitizeOpening(make({ kind: 'jendela-bulat', elevationCm: 0 }), room).elevationCm).toBe(10);
+    // Still capped under the ceiling when there is no room for 10 cm.
+    expect(sanitizeOpening(make({ kind: 'jendela-bulat', widthCm: 400, elevationCm: 0 }), room).elevationCm).toBe(0);
+  });
   it('drops a hinge from a window and fills a missing one on a door', () => {
     expect(sanitizeOpening(make({ kind: 'jendela', hinge: 'left' }), room)).not.toHaveProperty('hinge');
     const { hinge: _h, ...noHinge } = createOpening('pintu');
