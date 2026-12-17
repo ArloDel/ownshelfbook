@@ -218,7 +218,7 @@ function SceneContent() {
             showBody={exploring || o.wall === 'back' || o.wall === 'left'}
             showMark={arranging}
             tint={!arranging ? null : openingOverlaps.has(o.id) ? TINT_OVERLAP : o.id === selectedOpeningId ? TINT_SELECTED : null}
-            onPointerDown={onOpeningDown(o)}
+            onPointerDown={arranging ? onOpeningDown(o) : undefined}
           />
         ))}
         <BooksMesh books={books} shelves={shown} highlightId={highlightId} covers={covers} fronts={fronts} pickable={exploring} />
