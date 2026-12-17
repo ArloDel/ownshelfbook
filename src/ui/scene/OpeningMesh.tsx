@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
-import { isDoor, openingFloorMark } from '../../domain/openings';
+import { doorZone, isDoor, openingFloorMark } from '../../domain/openings';
 import type { Opening, Room } from '../../domain/types';
 
 /** Wall thickness, as in RoomMesh. */
@@ -135,10 +135,11 @@ interface Props {
   onPointerDown?(e: ThreeEvent<PointerEvent>): void;
 }
 
-/** A door or window: its frame, leaves and glass in the wall's hole, and a floor strip to pick it in Tata. */
+/** A door or window: its frame, leaves and glass in the wall's hole; in Tata a floor strip to pick it and a door's clear area. */
 export function OpeningMesh({ opening, room, showBody, showMark, tint, onPointerDown }: Props) {
   const body = placeBody(opening, room);
   const mark = openingFloorMark(opening, room);
+  const zone = doorZone(opening, room);
   return (
     <>
       {showBody && (
@@ -150,6 +151,13 @@ export function OpeningMesh({ opening, room, showBody, showMark, tint, onPointer
         <mesh position={mark.position} rotation-x={-Math.PI / 2} onPointerDown={onPointerDown}>
           <planeGeometry args={mark.size} />
           <meshStandardMaterial color={tint ?? MARK_COLOR} roughness={0.9} />
+        </mesh>
+      )}
+      {showMark && zone && (
+        // The floor a door needs clear: only a hint, never a click target.
+        <mesh position={[zone.position.x, 0.08, zone.position.z]} rotation-x={-Math.PI / 2} raycast={() => null}>
+          <planeGeometry args={[zone.width, zone.depth]} />
+          <meshStandardMaterial color={tint ?? MARK_COLOR} transparent opacity={0.18} depthWrite={false} roughness={0.9} />
         </mesh>
       )}
     </>
